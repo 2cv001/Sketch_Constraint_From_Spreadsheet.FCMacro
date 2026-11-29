@@ -40,7 +40,7 @@ __Name__ = "Sketch Constraint From Spreadsheet"
 __Comment__ = "Macro Sketch Constraint From Spreadsheet: Quickly link a sketch constraint (distance, angle, radius...) or an object property to a spreadsheet cell, using its alias or address. The macro can also create aliases automatically, with a formula if needed."  # noqa: E501
 __Author__ = "2cv001"
 __Title__ = "Macro Sketch Constraint From Spreadsheet"
-__Date__ = "2026/11/29 15:19"  # YYYY/MM/DD
+__Date__ = "2026/11/29 16:04"  # YYYY/MM/DD
 __Version__ = __Date__
 __Icon__ = "https://raw.githubusercontent.com/2cv001/Sketch_Constraint_From_Spreadsheet.FCMacro/main/Sketch_Constraint_From_Spreadsheet.png"
 # __Icon__ = "https://wiki.freecad.org/images/6/60/Sketch_Constraint_From_Spreadsheet.png"
@@ -143,10 +143,10 @@ language = getLanguage()
 messages = {
     "French": {
         "DialogCheckbox1Document": "Document",
-        "DialogToolTip": "Si coché, l'alias sera automatiquement créé lors de l'éxécution de la macro. "
-                         + "\nLes Alias seront créés à droite des cellules avec texte. Les cellules avec texte sont celle ci et en dessous : ",
-        "DialogCheckboxAlias": "Cellule de départ pour les textes des alias  :",
-        "DialogCheckboxSpreadsheet": "Spreadsheets",
+        "DialogToolTip": "Si coché, les alias seront créés automatiquement à chaque exécution de la macro."
+                         + "\nLes alias sont créés à droite des cellules avec texte : celle-ci et celles en dessous.",
+        "DialogCheckboxAlias": "Cellule de départ pour les textes des alias :",
+        "DialogCheckboxSpreadsheet": "Spreadsheet",
         "DialogTextboxSpreadsheetNameTolLip": "Nom pour les spreadsheet",
         "DialogCheckboxTextDocument": "Text document",
         "DialogTextboxTextdocumentNameToolTip": "Nom pour les Text Document",
@@ -172,16 +172,16 @@ messages = {
                            + "\n et voulez-vous que la cellule contienne la valeur de la contrainte ?"
                            + "\n ATTENTION, vérifiez que vous n'allez pas créer une référence circulaire."
                            + "\n\nIl se peut que PENDING apparaisse dans la cellule. Pour l'instant, "
-                           + "je ne recommande pas son utilisation car FreeCad manage mal les href. "
-                           + "\n Pour retirer le pending lancer un recalcul sur le spreadsheet ou sur la cellule ou "
-                           + "tapez Gui.ActiveDocument.ActiveView.getSheet().recompute(True) dans la console python",
+                           + "je ne recommande pas son utilisation car FreeCAD gère mal les href. "
+                           + "\n Pour retirer le pending, lancez un recalcul sur le spreadsheet ou sur la cellule ou "
+                           + "tapez Gui.ActiveDocument.ActiveView.getSheet().recompute(True) dans la console Python.",
         "referenceWithName": "La contrainte que vous avez sélectionnée est une contrainte de type référence."
                              + "\n\nVoulez-vous que la cellule contienne la valeur de la contrainte ?"
                              + "\n ATTENTION, vérifiez que vous n'allez pas créer une référence circulaire."
                              + "\n\nIl se peut que PENDING apparaisse dans la cellule. "
-                             + "\n Pour retirer le pending lancer un recalcul sur le spreadsheet ou sur la cellule ou "
-                             + "tapez Gui.ActiveDocument.ActiveView.getSheet().recompute(True) dans la console python. "
-                             + "je ne recommande pas son utilisation car FreeCad manage mal les href.",
+                             + "\n Pour retirer le pending, lancez un recalcul sur le spreadsheet ou sur la cellule ou "
+                             + "tapez Gui.ActiveDocument.ActiveView.getSheet().recompute(True) dans la console Python. "
+                             + "Je ne recommande pas son utilisation car FreeCAD gère mal les href.",
         "ClickOnACellBefore": "La cellule contient du texte ou une erreur.\n"
                               + "Cliquez dans une cellule avec une valeur numérique, ou dans une cellule vide "
                               + "pour y mettre la valeur actuelle du sketch, avant de lancer la macro.",
@@ -224,10 +224,10 @@ messages = {
                             + "\nEn ce cas, sortez du mode d'édition du sketch.",
         "NoActiveSpreadsheet": "Aucun tableur ouvert."
                                + "\nOuvrez un tableur et sélectionnez la cellule contenant la valeur.",
-        "ConstarintConflicDetected": "Détection de conflit dans les contraintes. Annulation de la création de la conrainte ?",
-        "getConstraintTypeAliasToolTip": "Si coché, l'alias sera automatiquement créé lors de l'éxécution de la macro."
-                                         + "\nLes Alias seront créés à droite des cellules avec texte. Les cellules avec texte sont celle ci et en dessous : ",
-        "getConstraintTypeOption1ButtonSetText": "Contrainte &horizontale ",
+        "ConstarintConflicDetected": "Conflit de contraintes détecté. Annuler la création de la contrainte ?",
+        "getConstraintTypeAliasToolTip": "Si coché, les alias seront créés automatiquement à chaque exécution de la macro."
+                                         + "\nLes alias sont créés à droite des cellules avec texte : celle-ci et celles en dessous.",
+        "getConstraintTypeOption1ButtonSetText": "Contrainte &horizontale",
         "getConstraintTypeOption2ButtonSetText": "Contrainte &verticale",
         "getConstraintTypeOption3ButtonSetText": "Contrainte &alignée",
         "getConstraintTypeOption1ButtonSetTextToolTip": "Contrainte horizontale",
@@ -237,9 +237,9 @@ messages = {
         "getConstraintTypeAngleYButton": "Angle / axe &Y",
         "getConstraintTypeAngleXToolTip": "Angle de la ligne avec l'axe horizontal (cellule en degrés)",
         "getConstraintTypeAngleYToolTip": "Angle de la ligne avec l'axe vertical (cellule en degrés)",
-        "getConstraintTypeCheckboxConflic": "Détecttion des conflits",
+        "getConstraintTypeCheckboxConflic": "Détection des conflits",
         "getConstraintTypeCheckboxConflicToolTip": "Avertissement en cas de conflit de contraintes."
-                                                   + "\nDonne la possibilité d'annuler la contrainte ",
+                                                   + "\nDonne la possibilité d'annuler la contrainte.",
         "getConstraintTypeWindowTitle": "Choix du type de contrainte",
         "getConstraintTypeCheckboxAlias": "Textes pour alias automatiques dans cette cellule et en dessous :",
         "getConstraintTypeRadioGroupTitle": "Diamètre dans tableur donne un rayon dans le sketch (valeur divisée par 2)",
@@ -302,10 +302,10 @@ messages = {
     },
     "English": {
         "DialogCheckbox1Document": "Document",
-        "DialogToolTip": "If checked, alias will automatically be created during each macro execution. "
-                         + "\nAlias will be created at the right of cells with text. Cells with text is this one and cells and under : ",
-        "DialogCheckboxAlias": "Starting cell for alias texts  :",
-        "DialogCheckboxSpreadsheet": "Spreadsheets",
+        "DialogToolTip": "If checked, the aliases will be created automatically each time the macro runs."
+                         + "\nThe aliases are created to the right of the cells with text: this one and those below.",
+        "DialogCheckboxAlias": "Starting cell for alias texts:",
+        "DialogCheckboxSpreadsheet": "Spreadsheet",
         "DialogTextboxSpreadsheetNameTolLip": "Name for the spreadsheet",
         "DialogCheckboxTextDocument": "Text document",
         "DialogTextboxTextdocumentNameToolTip": "Name for the Text Document",
@@ -331,15 +331,15 @@ messages = {
                            + "\n and do you want the cell to contain the value of the constraint?"
                            + "\n WARNING, check that you are not going to create a circular reference."
                            + "\n\nPENDING may appear in the cell. This will appear too often. \nFor now, "
-                           + "I do not recommend its use.."
+                           + "I do not recommend its use."
                            + "\n To remove the pending status, trigger a recalculation on the spreadsheet or on the cell or "
-                           + "type Gui.ActiveDocument.ActiveView.getSheet().recompute(True) in the python console.",
+                           + "type Gui.ActiveDocument.ActiveView.getSheet().recompute(True) in the Python console.",
         "referenceWithName": "The constraint you have selected is a reference type constraint."
                              + "\n\nDo you want the cell to contain the value of the constraint?"
                              + "\n WARNING, check that you are not going to create a circular reference."
-                             + "\n\nPENDING may appear in the cell.         "
+                             + "\n\nPENDING may appear in the cell."
                              + "\n To remove the pending status, trigger a recalculation on the spreadsheet or on the cell or "
-                             + "type Gui.ActiveDocument.ActiveView.getSheet().recompute(True) in the python console.",
+                             + "type Gui.ActiveDocument.ActiveView.getSheet().recompute(True) in the Python console.",
         "ClickOnACellBefore": "The cell contains text or an error.\n"
                               + "Click on a cell with a numeric value, or on an empty cell "
                               + "to put the current value of the sketch in it, before running the macro.",
@@ -379,16 +379,16 @@ messages = {
                             + "\nDoes this mean you want to automatically create aliases to the right "
                             + "of the selected cells, using the text of these cells?"
                             + "\n\nUnless you wish to directly modify a property in the tree."
-                            + "\nIn that case, exit the Sketch editing mode.",
+                            + "\nIn that case, exit the sketch edit mode.",
         "NoActiveSpreadsheet": "No spreadsheet open."
                                + "\nOpen a spreadsheet and select the cell containing the value.",
-        "ConstarintConflicDetected": "Constraints conflic detected. Cancel constraint creation?",
-        "getConstraintTypeAliasToolTip": "If checked, alias will automatically be created during each macro execution."
-                                         + "\nAlias will be built for the right cells from the text in this cell and under.",
-        "getConstraintTypeOption1ButtonSetText": "Constrain &Horzontal Dist",
+        "ConstarintConflicDetected": "Constraint conflict detected. Cancel the constraint creation?",
+        "getConstraintTypeAliasToolTip": "If checked, the aliases will be created automatically each time the macro runs."
+                                         + "\nThe aliases are created to the right of the texts, from this cell and below.",
+        "getConstraintTypeOption1ButtonSetText": "Constrain &Horizontal Dist",
         "getConstraintTypeOption2ButtonSetText": "Constrain &Vertical Dist",
         "getConstraintTypeOption3ButtonSetText": "Constrain &Distance",
-        "getConstraintTypeOption1ButtonSetTextToolTip": "Constrain Horzontal Distance",
+        "getConstraintTypeOption1ButtonSetTextToolTip": "Constrain Horizontal Distance",
         "getConstraintTypeOption2ButtonSetTextToolTip": "Constrain Vertical Distance",
         "getConstraintTypeOption3ButtonSetTextToolTip": "Constrain Distance",
         "getConstraintTypeAngleXButton": "Angle to &X axis",
@@ -398,7 +398,7 @@ messages = {
         "getConstraintTypeCheckboxConflic": "Conflict detection",
         "getConstraintTypeCheckboxConflicToolTip": "Warning in case of constraint conflict. Gives the possibility to cancel the constraint.",
         "getConstraintTypeWindowTitle": "Choose a constraint type",
-        "getConstraintTypeCheckboxAlias": "Texts for Automatic alias labels for this cell, and under :",
+        "getConstraintTypeCheckboxAlias": "Texts for automatic aliases in this cell and below:",
         "getConstraintTypeRadioGroupTitle": "Diameter in spreadsheet results in radius in sketch (value divided by 2)",
         "getConstraintTypeRadioGroupTooltip": "This option is useful when the known value is a diameter, but the sketch requires a "
                                               + "\nradius constraint—particularly relevant for revolved geometries.",
