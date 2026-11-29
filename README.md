@@ -22,6 +22,16 @@ The constraint or the property gets an expression such as `<<datas>>.Length` (al
 
 **One Ctrl+Z** cancels what the macro did (in a sketch: alias, cell and constraint; for a property: the link).
 
+## Try it on the example project
+
+Open [Example_Plate.FCStd](exemples/Example_Plate.FCStd) (folder `exemples`): a plate with a chamfer and two holes, driven by the spreadsheet `datas`. The length, the width and the thickness are already linked. Column C of the spreadsheet recalls what to try; open the sketch, then:
+- **Hole diameter**: select the edge of a hole, the cell `HoleDiameter`, run the macro, choose *Diameter*.
+- **Formula**: select the centers of the 2 holes and the cell of `Hole spacing = x*2`, choose the horizontal distance: the holes are 2 × 20 = 40 mm apart.
+- **Distance from the edge of a circle**: select the edge of a hole and the left line, and the cell `HoleToEdge`.
+- **Angle**: select the chamfer line and the horizontal axis (or the bottom line), and the cell `ChamferAngle`.
+- **Empty cell**: select the chamfer line and the empty cell of `Chamfer length`, choose the aligned distance: the cell gets the current length (21.21).
+- **Property**: leave the sketch, select the Pad, its *Length* in the property view: it is already linked, the macro offers to replace or remove the link.
+
 ## What you can select in the sketch
 
 | Selection | Constraint |
@@ -77,6 +87,14 @@ To remove the link later, run the macro again with this property selected: it of
 **Already linked property**: the macro offers to replace the link by the selected cell, or to remove it. To remove a link, no spreadsheet needs to be open.
 
 **If the link makes the recompute fail**, the macro offers to go back.
+
+## Creating the objects automatically
+
+If you run the macro in a new document, it offers to create what is missing: the document, a spreadsheet, a text document, a body and a sketch (on the plane of your choice), and to create the aliases automatically from a given cell. It then opens the sketch and the spreadsheet so that you can start.
+
+<img src="images/SketchConstraintFromSpreadsheet2302.png" alt="Objects creation">
+
+<img src="images/SketchConstraintFromSpreadsheet7.gif" alt="Objects creation">
 
 ## Creating the aliases automatically
 
@@ -135,6 +153,16 @@ La contrainte ou la propriété reçoit une expression du type `<<datas>>.Longue
 
 **Un seul Ctrl+Z** annule ce que la macro a fait (dans un sketch : alias, cellule et contrainte ; pour une propriété : le lien).
 
+## Essayer sur le projet d'exemple
+
+Ouvrez [Example_Plate.FCStd](exemples/Example_Plate.FCStd) (dossier `exemples`) : une plaque avec un chanfrein et deux trous, pilotée par le tableur `datas`. La longueur, la largeur et l'épaisseur sont déjà liées. La colonne C du tableur rappelle quoi essayer ; ouvrez le sketch, puis :
+- **Diamètre des trous** : sélectionnez le bord d'un trou, la cellule `HoleDiameter`, lancez la macro, choisissez *Diamètre*.
+- **Formule** : sélectionnez les centres des 2 trous et la cellule de `Hole spacing = x*2`, choisissez la distance horizontale : les trous sont à 2 × 20 = 40 mm.
+- **Distance depuis le bord d'un cercle** : sélectionnez le bord d'un trou et la ligne de gauche, et la cellule `HoleToEdge`.
+- **Angle** : sélectionnez la ligne du chanfrein et l'axe horizontal (ou la ligne du bas), et la cellule `ChamferAngle`.
+- **Cellule vide** : sélectionnez la ligne du chanfrein et la cellule vide de `Chamfer length`, choisissez la distance alignée : la cellule reçoit la longueur actuelle (21,21).
+- **Propriété** : sortez du sketch, sélectionnez la Protrusion, sa *Longueur* dans la vue des propriétés : elle est déjà liée, la macro propose de remplacer ou de supprimer le lien.
+
 ## Ce que l'on peut sélectionner dans le sketch
 
 | Sélection | Contrainte |
@@ -190,6 +218,12 @@ Pour supprimer le lien plus tard, relancez la macro avec cette propriété séle
 **Propriété déjà liée** : la macro propose de remplacer le lien par la cellule sélectionnée, ou de le supprimer. Pour supprimer un lien, aucun tableur n'a besoin d'être ouvert.
 
 **Si le lien fait échouer le recalcul**, la macro propose de revenir en arrière.
+
+## Créer les objets automatiquement
+
+Si vous lancez la macro dans un nouveau document, elle propose de créer ce qui manque : le document, un tableur, un document texte, un corps et un sketch (sur le plan de votre choix), et de créer automatiquement les alias à partir d'une cellule donnée. Elle ouvre ensuite le sketch et le tableur pour que vous puissiez commencer.
+
+<img src="images/SketchConstraintFromSpreadsheet2302.png" alt="Création des objets">
 
 ## Créer les alias automatiquement
 
