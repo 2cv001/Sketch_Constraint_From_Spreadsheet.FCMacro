@@ -1,0 +1,171 @@
+Traduction en Français plus bas
+
+Have a look to the wiki https://wiki.freecad.org/Macro_sketchConstraintFromSpreadsheet
+
+# Sketch Constraint From Spreadsheet
+
+The macro quickly links a sketch constraint, or a property of an object (Length of a Pad...), to a spreadsheet cell, using the alias of the cell (or its address, e.g. `C2`). When the cell changes, the constraint or the property follows.
+
+It can also create the aliases of the cells automatically, from the text written next to them, with a formula if needed.
+
+The macro is multilingual, currently supporting English and French. The language used is the one you selected in your FreeCAD preferences.
+
+## Usage
+
+1. Select the elements in the sketch being edited (see the table below).
+2. Select a cell in a spreadsheet (steps 1 and 2 in any order).
+3. Run the macro, from the spreadsheet or from the sketch. From the sketch, the cell selected in the last active spreadsheet is used (shown in the report view).
+
+The constraint gets an expression such as `<<datas>>.Length` (alias) or `<<datas>>.C2` (no alias).
+
+**If the cell is empty**, it gets the current value of the sketch: the constraint is created without moving anything. Handy to draw first and set up the spreadsheet afterwards.
+
+**One Ctrl+Z** cancels everything the macro did (alias, cell, constraint).
+
+## What you can select in the sketch
+
+| Selection | Constraint |
+|---|---|
+| 1 line | dialog: horizontal, vertical or aligned distance, angle with the X or Y axis |
+| 2 points (vertices, centers of circles, origin) | dialog: horizontal, vertical or aligned distance |
+| 1 point and 1 axis | horizontal or vertical distance, no dialog |
+| 1 point and 1 line | distance from the point to the line |
+| 2 lines | angle between the lines (cell in degrees) |
+| 1 axis and 1 line | angle with the axis, 0 to 90° (cell in degrees) |
+| 1 circle | dialog: radius or diameter |
+| 1 arc | dialog: radius, diameter, opening angle, or distance between its 2 ends |
+| 1 constraint | the existing constraint is linked to the cell |
+
+**Circles: the selection decides.** A circle selected by its **edge** gives a distance from its edge (to a point, a line, an axis or the edge of another circle). Select its **center** to measure from the center. If the edge crosses the other object, the macro refuses: such a distance has no meaning.
+
+**Radius or diameter**: the button chosen by Enter is *Radius* if the alias of the cell starts with `radius` or `rayon`, else *Diameter* (the tooltip of the buttons recalls it).
+
+**External geometry** (from another sketch, or edges of a Pad...) can be selected: if only external objects are selected, the constraint is a reference one.
+
+The dialog also offers:
+- **Conflict detection**: if the new constraint makes the sketch fail, the macro offers to delete it.
+- **Diameter in spreadsheet gives a radius in sketch**: the value is divided by 2 (useful for revolutions).
+- **Automatic aliases** (see below).
+
+## Linking a property of an object
+
+Leave the sketch edit mode, select the object in the tree (Pad, Pocket, Body...), select the property in the property view (e.g. *Length*, or *Placement > Position > x*), select the cell, and run the macro. If the property is already linked, the macro offers to replace the link or to remove it.
+
+## Creating the aliases automatically
+
+Write the names in a column, and the values in the column on the right:
+
+| | A | B |
+|---|---|---|
+| 1 | Length | 120 |
+| 2 | Hole diameter | 8 |
+
+Select the cells of the names (A1:A2), and run the macro without anything selected in the sketch (or with no sketch being edited), then confirm: the cells of the values get the aliases `Length` and `HoleDiameter`. Accents and invalid characters are removed.
+
+In the dialog box, *Texts for automatic aliases in this cell and below* creates them each time a constraint is linked, starting from the given cell.
+
+### Formula in the text
+
+To give the sketch a value computed from the cell, write the formula after `=`, with `x` standing for the value:
+
+| Text | Alias created | The sketch gets |
+|---|---|---|
+| `Radius = x*2+10` | `Radius_f__x__mul_2_plu_10` | value × 2 + 10 |
+| `Center distance = (x+1)/2` | `CenterDistance_f__lp__x__plu_1_rp__div_2` | (value + 1) / 2 |
+| `Side = x - 1,5` | `Side_f__x__les_1_pt_5` | value − 1.5 |
+
+The value can be written `x`, `X`, `value`, `valeur`, `wert`, or between `#` (`#value#`). Numbers (decimal point or comma), `+ - * /` and parentheses are allowed; write `2*x`, not `2x`. Without a valid formula, the whole text gives the name of the alias, as before.
+
+If you change the formula, the alias changes when the aliases are created again: select the constraint and the cell, and run the macro again to apply the new formula.
+
+Aliases with a formula typed by hand (`Radius_f__mul_2`, key words `_mul_ _div_ _plu_ _les_ _lp_ _rp_ _pt_ _x_`) still work.
+
+## Installation
+
+With the FreeCAD Addon Manager, or download `Sketch_Constraint_From_Spreadsheet.FCMacro` (branch `main`) into your macro folder.
+
+---
+
+# Sketch Constraint From Spreadsheet (Français)
+
+Voir aussi le wiki https://wiki.freecad.org/Macro_sketchConstraintFromSpreadsheet
+
+La macro lie rapidement une contrainte de sketch, ou une propriété d'un objet (Longueur d'une Protrusion...), à une cellule de tableur, en utilisant l'alias de la cellule (ou son adresse, par ex. `C2`). Quand la cellule change, la contrainte ou la propriété suit.
+
+Elle peut aussi créer automatiquement les alias des cellules, à partir du texte écrit à côté, avec une formule si besoin.
+
+La macro est multilingue, actuellement en anglais et en français. La langue utilisée est celle choisie dans les préférences de FreeCAD.
+
+## Utilisation
+
+1. Sélectionnez les éléments dans le sketch en cours d'édition (voir le tableau ci-dessous).
+2. Sélectionnez une cellule dans un tableur (étapes 1 et 2 dans n'importe quel ordre).
+3. Lancez la macro, depuis le tableur ou depuis le sketch. Depuis le sketch, c'est la cellule sélectionnée dans le dernier tableur actif qui est utilisée (affichée dans la vue rapport).
+
+La contrainte reçoit une expression du type `<<datas>>.Longueur` (alias) ou `<<datas>>.C2` (sans alias).
+
+**Si la cellule est vide**, elle reçoit la valeur actuelle du sketch : la contrainte est créée sans rien déplacer. Pratique pour dessiner d'abord et paramétrer le tableur ensuite.
+
+**Un seul Ctrl+Z** annule tout ce que la macro a fait (alias, cellule, contrainte).
+
+## Ce que l'on peut sélectionner dans le sketch
+
+| Sélection | Contrainte |
+|---|---|
+| 1 ligne | fenêtre : distance horizontale, verticale ou alignée, angle avec l'axe X ou Y |
+| 2 points (sommets, centres de cercles, origine) | fenêtre : distance horizontale, verticale ou alignée |
+| 1 point et 1 axe | distance horizontale ou verticale, sans fenêtre |
+| 1 point et 1 ligne | distance du point à la ligne |
+| 2 lignes | angle entre les lignes (cellule en degrés) |
+| 1 axe et 1 ligne | angle avec l'axe, de 0 à 90° (cellule en degrés) |
+| 1 cercle | fenêtre : rayon ou diamètre |
+| 1 arc | fenêtre : rayon, diamètre, angle d'ouverture, ou distance entre ses 2 extrémités |
+| 1 contrainte | la contrainte existante est liée à la cellule |
+
+**Cercles : c'est la sélection qui décide.** Un cercle sélectionné par son **bord** donne une distance depuis son bord (à un point, une ligne, un axe ou au bord d'un autre cercle). Sélectionnez son **centre** pour mesurer depuis le centre. Si le bord coupe l'autre objet, la macro refuse : une telle distance n'a pas de sens.
+
+**Rayon ou diamètre** : le bouton choisi par Entrée est *Rayon* si l'alias de la cellule commence par `rayon` ou `radius`, sinon *Diamètre* (l'infobulle des boutons le rappelle).
+
+**Les géométries externes** (d'un autre sketch, ou arêtes d'une Protrusion...) peuvent être sélectionnées : si seuls des objets externes sont sélectionnés, la contrainte est une contrainte de référence.
+
+La fenêtre propose aussi :
+- **Détection des conflits** : si la nouvelle contrainte met le sketch en échec, la macro propose de la supprimer.
+- **Diamètre dans le tableur donne un rayon dans le sketch** : la valeur est divisée par 2 (utile pour les révolutions).
+- **Alias automatiques** (voir plus bas).
+
+## Lier une propriété d'un objet
+
+Sortez du mode d'édition du sketch, sélectionnez l'objet dans l'arbre (Protrusion, Cavité, Corps...), sélectionnez la propriété dans la vue des propriétés (par ex. *Longueur*, ou *Placement > Position > x*), sélectionnez la cellule, et lancez la macro. Si la propriété est déjà liée, la macro propose de remplacer le lien ou de le supprimer.
+
+## Créer les alias automatiquement
+
+Écrivez les noms dans une colonne, et les valeurs dans la colonne de droite :
+
+| | A | B |
+|---|---|---|
+| 1 | Longueur | 120 |
+| 2 | Diamètre trou | 8 |
+
+Sélectionnez les cellules des noms (A1:A2), et lancez la macro sans rien sélectionner dans le sketch (ou sans sketch en édition), puis confirmez : les cellules des valeurs reçoivent les alias `Longueur` et `DiametreTrou`. Les accents et les caractères non valides sont retirés.
+
+Dans la fenêtre, *Textes pour alias automatiques dans cette cellule et en dessous* les crée à chaque liaison d'une contrainte, à partir de la cellule indiquée.
+
+### Formule dans le texte
+
+Pour donner au sketch une valeur calculée à partir de la cellule, écrivez la formule après `=`, avec `x` pour la valeur :
+
+| Texte | Alias créé | Le sketch reçoit |
+|---|---|---|
+| `Rayon = x*2+10` | `Rayon_f__x__mul_2_plu_10` | valeur × 2 + 10 |
+| `Entraxe = (x+1)/2` | `Entraxe_f__lp__x__plu_1_rp__div_2` | (valeur + 1) / 2 |
+| `Cote = x - 1,5` | `Cote_f__x__les_1_pt_5` | valeur − 1,5 |
+
+La valeur peut s'écrire `x`, `X`, `valeur`, `value`, `wert`, ou entre `#` (`#valeur#`). Sont acceptés les nombres (point ou virgule décimale), `+ - * /` et les parenthèses ; écrivez `2*x`, pas `2x`. Sans formule valable, tout le texte donne le nom de l'alias, comme avant.
+
+Si vous changez la formule, l'alias change quand les alias sont recréés : sélectionnez la contrainte et la cellule, et relancez la macro pour appliquer la nouvelle formule.
+
+Les alias avec une formule tapée à la main (`Rayon_f__mul_2`, mots-clés `_mul_ _div_ _plu_ _les_ _lp_ _rp_ _pt_ _x_`) fonctionnent toujours.
+
+## Installation
+
+Avec le gestionnaire d'extensions de FreeCAD (Addon Manager), ou téléchargez `Sketch_Constraint_From_Spreadsheet.FCMacro` (branche `main`) dans votre dossier de macros.
