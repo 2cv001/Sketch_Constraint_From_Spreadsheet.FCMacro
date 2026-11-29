@@ -24,27 +24,29 @@ The constraint or the property gets an expression such as `<<datas>>.Length` (al
 
 ## Try it on the example project
 
-Open [Example_Plate.FCStd](exemples/Example_Plate.FCStd) (folder `exemples`): a plate with a chamfer and two holes, driven by the spreadsheet `datas`. Only the length is already linked, as an example: you make the other links yourself.
+Open [Example_Plate.FCStd](exemples/Example_Plate.FCStd) (folder `exemples`; French version: [Exemple_Plaque.FCStd](exemples/Exemple_Plaque.FCStd)): a plate with a chamfer and two holes, driven by the spreadsheet `datas`. Only the length is already linked, as an example: you make the other links yourself.
 
 To have the spreadsheet and the sketch on the screen at the same time:
 1. double-click the spreadsheet `datas` in the tree to open it;
 2. double-click `Sketch` to open it in edit mode;
 3. in the FreeCAD menu, choose *Windows > Tile*.
 
-Column C of the spreadsheet recalls what to try. In each case, select the value cell (column *Value*) on the left of the comment.
+Column C of the spreadsheet recalls what to try. For each try: select what is written, then the value cell (column *Value*) on the left of the comment, and run the macro. The names in italics are the buttons of the macro dialog.
 
 **In sketch edit mode:**
-- **Width**: select the left line and the cell `Width`, run the macro, choose the vertical distance.
-- **Hole diameter**: select the edge of a hole, the cell `HoleDiameter`, run the macro, choose *Diameter*.
-- **Formula**: select the centers of the 2 holes and the cell of `Hole spacing = x*2`, choose the horizontal distance: the holes are 2 × 20 = 40 mm apart.
-- **Distance from the edge of a circle**: select the edge of a hole and the left line, and the cell `HoleToEdge`.
-- **Angle**: select the chamfer line and the horizontal axis (or the bottom line), and the cell `ChamferAngle`.
-- **Empty cell**: select the chamfer line and the empty cell of `Chamfer length`, choose the aligned distance: the cell gets the current length (21.21).
+- **Width**: the left line → *Constrain Vertical Dist*.
+- **Hole diameter**: the edge of a hole → *Diameter*.
+- **Distance from the edge of a circle**: the edge of a hole and the left line, cell `Hole to edge`.
+- **Angle**: the chamfer line and the horizontal axis (or the bottom line), cell `Chamfer angle`.
+- **Empty cell**: the chamfer line and the empty cell of `Chamfer length` → *Constrain Distance*: the cell gets the current length (21.21).
 
 **Without sketch edit mode** (leave the sketch, select the object in the tree, then the property in the property view):
-- **Thickness**: select the Pad and its *Length*, the cell `Thickness`, run the macro.
-- **Turn the plate**: select the Sketch and *Attachment Offset > Angle*, the cell `AttachmentOffsetAngle`, run the macro: the plate turns by 45°.
-- **Move the plate**: select the Sketch and *Attachment Offset > Position > x*, the cell of `Attachment offset > Position > x`, run the macro: the plate moves by 20 mm. This cell has no alias yet: with *automatic aliases* checked (the default), the macro creates it from the text on the left.
+- **Thickness**: the Pad and its *Length*, cell `Thickness`; then look at the expression put in the property.
+- **Turn the plate**: the Sketch and *Attachment Offset > Angle*, cell `Attachment offset > Angle`: the plate turns by 45°.
+- **Move the plate**: the Sketch and *Attachment Offset > Position > x*, cell `Attachment offset > Position > x`: the plate moves by 20 mm. This cell has no alias yet: with *automatic aliases* checked (the default), the macro creates it from the text on the left.
+
+**Formulas** (in sketch edit mode):
+- **Hole spacing**: the centers of the 2 holes, cell `Hole spacing = x*2` → *Constrain Horizontal Dist*: the holes are 2 × 20 = 40 mm apart.
 
 ## What you can select in the sketch
 
@@ -169,27 +171,29 @@ La contrainte ou la propriété reçoit une expression du type `<<datas>>.Longue
 
 ## Essayer sur le projet d'exemple
 
-Ouvrez [Example_Plate.FCStd](exemples/Example_Plate.FCStd) (dossier `exemples`) : une plaque avec un chanfrein et deux trous, pilotée par le tableur `datas`. Seule la longueur est déjà liée, à titre d'exemple : vous faites les autres liens vous-même.
+Ouvrez [Exemple_Plaque.FCStd](exemples/Exemple_Plaque.FCStd) (dossier `exemples` ; version anglaise : [Example_Plate.FCStd](exemples/Example_Plate.FCStd)) : une plaque avec un chanfrein et deux trous, pilotée par le tableur `datas`. Seule la longueur est déjà liée, à titre d'exemple : vous faites les autres liens vous-même.
 
 Pour avoir à la fois le tableur et le sketch à l'écran :
 1. double-cliquez sur le tableur `datas` dans l'arbre pour l'ouvrir ;
 2. double-cliquez sur `Sketch` pour l'ouvrir en mode édition ;
-3. dans le menu de FreeCAD, choisissez *Fenêtres > Mosaïque*.
+3. dans le menu de FreeCAD, choisissez *Fenêtres > Fenêtres en mosaïque*.
 
-La colonne C du tableur rappelle quoi essayer. À chaque fois, sélectionnez la cellule de valeur (colonne *Value*) à gauche du commentaire.
+La colonne C du tableur rappelle quoi essayer. Pour chaque essai : sélectionnez ce qui est indiqué, puis la cellule de valeur (colonne *Valeur*) à gauche du commentaire, et lancez la macro. Les noms en italique sont les boutons de la fenêtre de la macro.
 
 **En mode édition du sketch :**
-- **Largeur** : sélectionnez la ligne de gauche et la cellule `Width`, lancez la macro, choisissez la distance verticale.
-- **Diamètre des trous** : sélectionnez le bord d'un trou, la cellule `HoleDiameter`, lancez la macro, choisissez *Diamètre*.
-- **Formule** : sélectionnez les centres des 2 trous et la cellule de `Hole spacing = x*2`, choisissez la distance horizontale : les trous sont à 2 × 20 = 40 mm.
-- **Distance depuis le bord d'un cercle** : sélectionnez le bord d'un trou et la ligne de gauche, et la cellule `HoleToEdge`.
-- **Angle** : sélectionnez la ligne du chanfrein et l'axe horizontal (ou la ligne du bas), et la cellule `ChamferAngle`.
-- **Cellule vide** : sélectionnez la ligne du chanfrein et la cellule vide de `Chamfer length`, choisissez la distance alignée : la cellule reçoit la longueur actuelle (21,21).
+- **Largeur** : la ligne de gauche → *Contrainte verticale*.
+- **Diamètre des trous** : le bord d'un trou → *Diamètre*.
+- **Distance depuis le bord d'un cercle** : le bord d'un trou et la ligne de gauche, cellule `Trou au bord`.
+- **Angle** : la ligne du chanfrein et l'axe horizontal (ou la ligne du bas), cellule `Angle chanfrein`.
+- **Cellule vide** : la ligne du chanfrein et la cellule vide de `Longueur chanfrein` → *Contrainte alignée* : la cellule reçoit la longueur actuelle (21,21).
 
 **Sans être en mode édition du sketch** (sortez du sketch, sélectionnez l'objet dans l'arbre, puis la propriété dans la vue des propriétés) :
-- **Épaisseur** : sélectionnez la Protrusion et sa *Longueur*, la cellule `Thickness`, lancez la macro.
-- **Tourner la plaque** : sélectionnez le Sketch et *Décalage d'attachement > Angle*, la cellule `AttachmentOffsetAngle`, lancez la macro : la plaque tourne de 45°.
-- **Déplacer la plaque** : sélectionnez le Sketch et *Décalage d'attachement > Position > x*, la cellule de `Attachment offset > Position > x`, lancez la macro : la plaque se déplace de 20 mm. Cette cellule n'a pas encore d'alias : avec les *alias automatiques* cochés (par défaut), la macro le crée à partir du texte de gauche.
+- **Épaisseur** : la Protrusion et sa *Longueur*, cellule `Épaisseur` ; regardez ensuite l'expression placée dans la propriété.
+- **Tourner la plaque** : le Sketch et *Décalage d'attachement > Angle*, cellule `Décalage d'attachement > Angle` : la plaque tourne de 45°.
+- **Déplacer la plaque** : le Sketch et *Décalage d'attachement > Position > x*, cellule `Décalage d'attachement > Position > x` : la plaque se déplace de 20 mm. Cette cellule n'a pas encore d'alias : avec les *alias automatiques* cochés (par défaut), la macro le crée à partir du texte de gauche.
+
+**Formules** (en mode édition du sketch) :
+- **Entraxe des trous** : les centres des 2 trous, cellule `Entraxe trous = x*2` → *Contrainte horizontale* : les trous sont à 2 × 20 = 40 mm.
 
 ## Ce que l'on peut sélectionner dans le sketch
 
