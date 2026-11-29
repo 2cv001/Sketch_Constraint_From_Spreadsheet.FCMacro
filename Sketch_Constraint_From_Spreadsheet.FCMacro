@@ -2443,7 +2443,7 @@ def apply_to_property(selected, cellExpression, cellValue, cellName):
             previous = getattr(selected.value, "UserString", selected.value)
         if askYesNo(msg["PropRecomputeError"].format(path=fullPath, expr=cellExpression,
                                                      errors="\n".join(errors), old=previous),
-                    defaultYes=True):
+                    defaultYes=True, warning=True):
             doc.abortTransaction()
             restoreProperty(selected, oldExpression)
             doc.recompute()
@@ -2591,7 +2591,10 @@ def link_constraint(mySketch, indexConstraint, cellExpression, allExternal,
 
 
 # If the sketch has a conflict, propose to delete the new constraint
-def remove_if_conflict(mySketch, indexConstraint, confirm=askYesNo):
+def remove_if_conflict(mySketch, indexConstraint, confirm=None):
+    if confirm is None:  # a warning (triangle), "No" by default
+        def confirm(message):
+            return askYesNo(message, warning=True)
     if "Invalid" in mySketch.State:
         if confirm(messages[language]["ConstarintConflicDetected"]):
             mySketch.delConstraint(indexConstraint)
