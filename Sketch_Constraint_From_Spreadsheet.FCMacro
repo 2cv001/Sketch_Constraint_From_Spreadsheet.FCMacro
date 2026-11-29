@@ -11,6 +11,8 @@
 # == if necessary, the macro help you to create alias                   ==
 # == USE:                                                               ==
 # == 1) Select 1 line, 2 points or a constraint in the sketch           ==
+# ==    or 1 point and 1 line, or 2 lines or 1 axis and 1 line          ==
+# ==    (angle, the cell is in degrees)                                 ==
 # == 2) Select a cell in a spreadsheet (1 and 2 in any order)           ==
 # == 3) Launch the macro, from the spreadsheet or from the sketch       ==
 # ==    (from the sketch, the cell selected in the last active          ==
@@ -56,6 +58,7 @@ import re
 import unicodedata
 import itertools
 import locale
+import math
 import FreeCADGui as Gui
 
 # ini file (settings saved between executions), in the macro directory
@@ -160,11 +163,15 @@ messages = {
                              + "tapez Gui.ActiveDocument.ActiveView.getSheet().recompute(True) dans la console python. "
                              + "je ne recommande pas son utilisation car FreeCad manage mal les href.",
         "ClickOnACellBefore": "Cliquez dans une cellule avec une valeur numérique avant de lancer la macro.",
-        "SelectHelp": "Sélectionnez 1 ligne, 2 points ou une contrainte dans un sketch, "
-                      + "et une cellule dans un tableur.",
+        "SelectHelp": "Sélectionnez 1 ligne, 2 points, 1 point et 1 ligne, "
+                      + "2 lignes ou 1 axe et 1 ligne (angle) "
+                      + "ou une contrainte dans un sketch, et une cellule dans un tableur.",
         "SelectNothing": "Aucune sélection valide.\n"
-                         + "Sélectionnez 1 ligne, 2 points ou une contrainte dans un sketch en mode édition, "
-                         + "et une cellule dans un tableur.",
+                         + "Sélectionnez 1 ligne, 2 points, 1 point et 1 ligne, "
+                         + "2 lignes ou 1 axe et 1 ligne (angle) ou une contrainte "
+                         + "dans un sketch en mode édition, et une cellule dans un tableur.",
+        "SelectParallelLines": "Les 2 lignes sélectionnées sont parallèles : "
+                               + "impossible de créer une contrainte d'angle.",
         "SelectTooMany": "Trop d'objets sélectionnés.",
         "SelectSingleNotSupported": "Cet objet seul n'est pas pris en charge.\n"
                                     + "Sélectionnez 1 ligne, 1 cercle, 2 points ou une contrainte dans un sketch, "
@@ -190,6 +197,10 @@ messages = {
         "getConstraintTypeOption1ButtonSetTextToolTip": "Contrainte horizontale",
         "getConstraintTypeOption2ButtonSetTextToolTip": "Contrainte verticale",
         "getConstraintTypeOption3ButtonSetTextToolTip": "Contrainte alignée",
+        "getConstraintTypeAngleXButton": "Angle / axe &X",
+        "getConstraintTypeAngleYButton": "Angle / axe &Y",
+        "getConstraintTypeAngleXToolTip": "Angle de la ligne avec l'axe horizontal (cellule en degrés)",
+        "getConstraintTypeAngleYToolTip": "Angle de la ligne avec l'axe vertical (cellule en degrés)",
         "getConstraintTypeCheckboxConflic": "Détecttion des conflits",
         "getConstraintTypeCheckboxConflicToolTip": "Avertissement en cas de conflit de contraintes."
                                                    + "\nDonne la possibilité d'annuler la contrainte ",
@@ -294,11 +305,15 @@ messages = {
                              + "\n To remove the pending status, trigger a recalculation on the spreadsheet or on the cell or "
                              + "type Gui.ActiveDocument.ActiveView.getSheet().recompute(True) in the python console.",
         "ClickOnACellBefore": "Click on a cell with a numeric value before running the macro.",
-        "SelectHelp": "Select 1 line, 2 points or a constraint in a sketch, "
-                      + "and a cell in a spreadsheet.",
+        "SelectHelp": "Select 1 line, 2 points, 1 point and 1 line, "
+                      + "2 lines or 1 axis and 1 line (angle) "
+                      + "or a constraint in a sketch, and a cell in a spreadsheet.",
         "SelectNothing": "Nothing valid is selected.\n"
-                         + "Select 1 line, 2 points or a constraint in a sketch in edit mode, "
-                         + "and a cell in a spreadsheet.",
+                         + "Select 1 line, 2 points, 1 point and 1 line, "
+                         + "2 lines or 1 axis and 1 line (angle) or a constraint "
+                         + "in a sketch in edit mode, and a cell in a spreadsheet.",
+        "SelectParallelLines": "The 2 selected lines are parallel: "
+                               + "an angle constraint is not possible.",
         "SelectTooMany": "Too many objects selected.",
         "SelectSingleNotSupported": "This single object is not supported.\n"
                                     + "Select 1 line, 1 circle, 2 points or a constraint in a sketch, "
@@ -324,6 +339,10 @@ messages = {
         "getConstraintTypeOption1ButtonSetTextToolTip": "Constrain Horzontal Distance",
         "getConstraintTypeOption2ButtonSetTextToolTip": "Constrain Vertical Distance",
         "getConstraintTypeOption3ButtonSetTextToolTip": "Constrain Distance",
+        "getConstraintTypeAngleXButton": "Angle to &X axis",
+        "getConstraintTypeAngleYButton": "Angle to &Y axis",
+        "getConstraintTypeAngleXToolTip": "Angle between the line and the horizontal axis (cell in degrees)",
+        "getConstraintTypeAngleYToolTip": "Angle between the line and the vertical axis (cell in degrees)",
         "getConstraintTypeCheckboxConflic": "Conflict detection",
         "getConstraintTypeCheckboxConflicToolTip": "Warning in case of constraint conflict. Gives the possibility to cancel the constraint.",
         "getConstraintTypeWindowTitle": "Choose a constraint type",
@@ -1378,9 +1397,11 @@ def setAlias(aliasCellsSelect, aliasAuto, sheetView=None):
 # Ask user which sort of constraint is required
 # =======================================================
 class getConstraintType(QtGui.QDialog):
-    def __init__(self, widgetToFocus=None):
+    # withAngles : also propose an angle with the X or Y axis (a single line is selected)
+    def __init__(self, widgetToFocus=None, withAngles=False):
         super(getConstraintType, self).__init__()
         self.widgetToFocus = widgetToFocus
+        self.withAngles = withAngles
         self.initUI()
 
     def initUI(self):
@@ -1437,8 +1458,20 @@ class getConstraintType(QtGui.QDialog):
         constraintsLayout = QtGui.QGridLayout()
         constraintsLayout.addWidget(option1Button, 0, 0)
         constraintsLayout.addWidget(option2Button, 0, 1)
-        constraintsLayout.addWidget(option3Button, 1, 0)
-        constraintsLayout.addWidget(option4Button, 1, 1)
+        lastRow = 1
+        if self.withAngles:
+            for column, axis in enumerate(("X", "Y")):
+                angleButton = QtGui.QPushButton(
+                    QtGui.QIcon(":/icons/constraints/Constraint_InternalAngle.svg"),
+                    messages[language]["getConstraintTypeAngle" + axis + "Button"],
+                )
+                angleButton.setToolTip(messages[language]["getConstraintTypeAngle" + axis + "ToolTip"])
+                angleButton.setFocusPolicy(QtCore.Qt.NoFocus)
+                angleButton.clicked.connect(lambda checked=False, a=axis: self.onAngle(a))
+                constraintsLayout.addWidget(angleButton, 1, column)
+            lastRow = 2
+        constraintsLayout.addWidget(option3Button, lastRow, 0)
+        constraintsLayout.addWidget(option4Button, lastRow, 1)
         constraintsLayoutBox.setLayout(constraintsLayout)
         layout.addWidget(constraintsLayoutBox)
 
@@ -1553,6 +1586,11 @@ class getConstraintType(QtGui.QDialog):
         self.choiceConstraint = "Cancel"
         self.close()
 
+    def onAngle(self, axis):  # 'AngleX' or 'AngleY'
+        self.choiceConstraint = "Angle" + axis
+        self.save_settings()
+        self.close()
+
     def onOptionCheckBox(self):
         # Save checkbox state to file
         iniSet({"Conflict_detection": {"save_checkbox_state": int(self.getCheckBoxState())}})
@@ -1640,10 +1678,17 @@ def splitName(name):
 
 
 # Geometry of the active sketch (geoIndex >= 0)
-# or external geometry from another sketch (geoIndex <= -3, Sketcher convention)
+# or external geometry (geoIndex <= -3, Sketcher convention)
 def geometryOf(mySketch, geoIndex, tabExternalGeometry):
     if geoIndex >= 0:
         return mySketch.Geometry[geoIndex]
+    # ExternalGeo : the external geometries as projected in the active sketch
+    # ([0] H axis, [1] V axis, then geoIndex -3, -4...). Right even if the other
+    # sketch has construction lines or points, or if the edge is from a Pad...
+    externalGeo = getattr(mySketch, "ExternalGeo", None)
+    if externalGeo and -geoIndex - 1 < len(externalGeo):
+        return externalGeo[-geoIndex - 1]
+    # old FreeCAD : the geometry of the other sketch
     externalSketchName, externalGeometryName = tabExternalGeometry[-geoIndex - 3]
     numExtGeometry = splitName(externalGeometryName)[1]
     return App.ActiveDocument.getObject(externalSketchName).Geometry[numExtGeometry - 1]
@@ -1691,7 +1736,9 @@ def featuresObjSelected(mySketch, sel, numOrdreObjSelected, indexExtremite):
         # Axes and origin are all handled as the origin point (-1, 1):
         # a DistanceX from the origin is the same as a distance from V_Axis,
         # a DistanceY from the origin is the same as a distance from H_Axis.
-        return "Part::GeomPoint", itemName, -1, 1, 0, 0, True
+        # Not internal : like an external object, they can't move
+        # (with an external object only, the constraint must be a reference one)
+        return "Part::GeomPoint", itemName, -1, 1, 0, 0, False
 
     typeInSubElementName, numInName = splitName(itemName)
     typeIdGeometry = None
@@ -1713,6 +1760,8 @@ def featuresObjSelected(mySketch, sel, numOrdreObjSelected, indexExtremite):
             indexObjectHavingPoint = geoIndex
             indexExtremiteLine = 3  # 3 for center
             x, y = pointOf(geo, 3)
+        elif typeIdGeometry == "Part::GeomLineSegment":  # one of 2 lines (angle)
+            indexObjectHavingPoint = geoIndex
 
     elif typeInSubElementName == "ExternalEdge":  # line, circle... of another sketch
         isInternalObject = False
@@ -1754,16 +1803,49 @@ def featuresObjSelected(mySketch, sel, numOrdreObjSelected, indexExtremite):
 Feature = namedtuple(
     "Feature", ["typeIdGeometry", "typeName", "index", "extremite", "x", "y", "isInternal"]
 )
-POINT_NAMES = ("Vertex", "V_Axis", "H_Axis", "RootPoint", "ExternalEdge")
+POINT_NAMES = ("Vertex", "V_Axis", "H_Axis", "RootPoint")
+LINE_NAMES = ("Edge", "ExternalEdge")  # internal or external line, circle...
+
+
+# A point for a distance : a vertex (internal or external), an axis, the origin,
+# or a circle / arc of circle (internal or external), standing for its center
+def isPointLike(p):
+    return p.typeName in POINT_NAMES or (
+        p.typeName in LINE_NAMES and p.typeIdGeometry in CIRCLE_TYPES)
+
+
+# A line (internal or external) as a whole
+def isLine(p):
+    return p.typeName in LINE_NAMES and p.typeIdGeometry == "Part::GeomLineSegment"
+
+
+# True if the 2 selected objects are a point and a line, in this order
+# (an axis is not taken as a point here : it would stand for the origin)
+def isPointAndLine(p1, p2):
+    return (p2 is not None and isPointLike(p1) and isLine(p2)
+            and p1.typeName not in AXIS_GEO)
+
+
+# Sketcher index of the axes (as geometries) : H_Axis = -1, V_Axis = -2
+AXIS_GEO = {"H_Axis": -1, "V_Axis": -2}
+
+
+# True if the 2 selected objects are an axis and a line, in this order : angle with the axis
+def isAxisAndLine(p1, p2):
+    return p2 is not None and p1.typeName in AXIS_GEO and isLine(p2)
 
 
 ######################################################################################
 # Analyse the selection in the sketch in edit mode
 # Valid selections : 1 line, 1 circle (or its center), 1 constraint,
-#                    2 points, 1 circle + 1 point
+#                    2 points, 1 circle + 1 point, 2 lines (angle),
+#                    1 point + 1 line (distance from the point to the line),
+#                    1 axis + 1 line (angle with the axis)
 # return (p1, p2, indexConstraint, error)
 # - p1, p2 : Feature of the 2 points (p2 is None for a circle or a constraint)
 #   for a line : its start point and its end point
+#   for a point (an axis) and a line : the point (the axis), then the line
+#   (whatever the selection order)
 # - indexConstraint : index of the selected constraint, -1 if none
 # - error : message to show if the selection is not valid, else None
 ######################################################################################
@@ -1791,10 +1873,95 @@ def analyse_selection(mySketch, sels):
             return p1, None, -1, msg["SelectSingleNotSupported"]
     else:
         p2 = Feature(*featuresObjSelected(mySketch, sel, 1, 1))
-        circleAndPoint = p1.typeIdGeometry in CIRCLE_TYPES and p1.typeName == "Edge"
-        if (p1.typeName not in POINT_NAMES or p2.typeName not in POINT_NAMES) and not circleAndPoint:
+        if isTwoLines(p1, p2):  # angle constraint
+            return p1, p2, -1, None
+        if isAxisAndLine(p2, p1):  # line, then axis : the axis first
+            p1, p2 = p2, p1
+        if isAxisAndLine(p1, p2):  # angle between the line and the axis
+            return p1, p2, -1, None
+        if isPointAndLine(p2, p1):  # line, then point : the point first
+            p1, p2 = p2, p1
+        if isPointAndLine(p1, p2):  # distance from the point to the line
+            return p1, p2, -1, None
+        # 2 points (a circle, internal or external, in any order, gives its center)
+        if not (isPointLike(p1) and isPointLike(p2)):
             return p1, p2, -1, msg["SelectTwoNotPoints"] + "\n" + msg["SelectHelp"]
     return p1, p2, indexConstraint, None
+
+
+# True if the 2 selected objects are 2 lines (internal or external) : angle constraint
+# (only with 2 selected objects : for 1 line, p1 and p2 are its 2 ends)
+def isTwoLines(p1, p2):
+    return p2 is not None and isLine(p1) and isLine(p2)
+
+
+######################################################################################
+# Angle constraint between 2 lines, chosen as the Sketcher 'Constrain angle'
+# command does : the ends of the 2 lines closest to each other are used, so that
+# the constraint keeps the angle as it is currently drawn.
+# return (p1, p2, angle) : p1, p2 with their end (extremite) set, possibly swapped
+#   so that the angle is positive ; angle in radians
+# return None if the lines are parallel
+######################################################################################
+def angleBetweenLines(mySketch, p1, p2):
+    line1 = lineGeometryOf(mySketch, p1)
+    line2 = lineGeometryOf(mySketch, p2)
+    ends1 = (line1.StartPoint, line1.EndPoint)
+    ends2 = (line2.StartPoint, line2.EndPoint)
+    # ends (1 = start, 2 = end) of the 2 lines closest to each other
+    pos1, pos2 = min(
+        ((i, j) for i in (1, 2) for j in (1, 2)),
+        key=lambda ij: (ends1[ij[0] - 1] - ends2[ij[1] - 1]).Length,
+    )
+    # directions going away from these ends
+    dir1 = (line1.EndPoint - line1.StartPoint) * (1 if pos1 == 1 else -1)
+    dir2 = (line2.EndPoint - line2.StartPoint) * (1 if pos2 == 1 else -1)
+    cross = dir1.x * dir2.y - dir1.y * dir2.x
+    if abs(cross) < 1e-9 * dir1.Length * dir2.Length:
+        return None
+    angle = math.atan2(cross, dir1.x * dir2.x + dir1.y * dir2.y)
+    p1, p2 = p1._replace(extremite=pos1), p2._replace(extremite=pos2)
+    if angle < 0:
+        return p2, p1, -angle
+    return p1, p2, angle
+
+
+# Geometry of a selected line (internal or external)
+def lineGeometryOf(mySketch, p):
+    tabExternalGeometry = [
+        (item[0].Name, objName)
+        for item in mySketch.ExternalGeometry
+        for objName in item[1]
+    ]
+    return geometryOf(mySketch, p.index, tabExternalGeometry)
+
+
+# The axis 'H_Axis' or 'V_Axis' as a selected feature (a line going from the origin)
+def axisFeature(axisName):
+    return Feature("Part::GeomLineSegment", axisName, AXIS_GEO[axisName], 1, 0, 0, False)
+
+
+######################################################################################
+# Angle constraint between a line and an axis ('H_Axis' or 'V_Axis') :
+# the acute angle (0 to 90°), so that the line keeps its current direction
+# return (p1, p2, angle) : p1, p2 = the axis and the line with their end (extremite)
+#   set, in the order giving a positive angle ; angle in radians
+######################################################################################
+def angleWithAxis(mySketch, line, axisName):
+    geo = lineGeometryOf(mySketch, line)
+    axis = axisFeature(axisName)
+    axisDir = App.Vector(1, 0, 0) if axisName == "H_Axis" else App.Vector(0, 1, 0)
+    lineDir = geo.EndPoint - geo.StartPoint
+    angle = math.atan2(axisDir.x * lineDir.y - axisDir.y * lineDir.x,
+                       axisDir.x * lineDir.x + axisDir.y * lineDir.y)
+    pos = 1  # direction going away from the start point of the line
+    if abs(angle) > math.pi / 2:  # going away from its end point : acute angle
+        pos = 2
+        angle = angle - math.copysign(math.pi, angle)
+    line = line._replace(extremite=pos)
+    if angle < 0:
+        return line, axis, -angle
+    return axis, line, angle
 
 
 # Button having the focus in the dialog box :
@@ -2127,7 +2294,11 @@ def create_constraint(mySketch, nbSelected, typeIdGeometry1, point1, point2,
         indexConstraint = mySketch.addConstraint(
             Sketcher.Constraint("Radius" if isRadius else "Diameter", point1[0], cellContents)
         )
-    elif typeIdGeometry1 != "Constraint":  # a line or 2 points
+    elif myConstraint == "DistancePointLine":  # point (or circle center), then line
+        indexConstraint = mySketch.addConstraint(
+            Sketcher.Constraint("Distance", point1[0], point1[1], point2[0], cellContents)
+        )
+    elif typeIdGeometry1 != "Constraint":  # a line, 2 points or 2 lines (angle)
         indexConstraint = mySketch.addConstraint(
             Sketcher.Constraint(
                 myConstraint, point1[0], point1[1], point2[0], point2[1], cellContents
@@ -2137,10 +2308,11 @@ def create_constraint(mySketch, nbSelected, typeIdGeometry1, point1, point2,
 
 
 # True if only external objects (from another sketch) are selected :
-# the constraint must then be a reference one
-def allSelectedAreExternal(nbSelected, point1, point2):
-    return (nbSelected == 1 and not point1[2]) or (
-            nbSelected == 2 and not point1[2] and not point2[2])
+# the constraint must then be a reference one. The axes and the origin count as
+# external (they can't move) : a single line + 'Angle / X axis' is external only
+# if the line is. point2[0] is None when there is only one object (circle...)
+def allSelectedAreExternal(point1, point2):
+    return not point1[2] and (point2[0] is None or not point2[2])
 
 
 ##########################################
@@ -2289,11 +2461,30 @@ def main():
             activateSketchEditingWindow()
             return
 
+        nbSelected = len(sels[0].SubElementNames)
+        singleLine = nbSelected == 1 and p1.typeIdGeometry == "Part::GeomLineSegment"
+        angle = None  # (p1, p2, angle) for an angle constraint
+
+        if nbSelected == 2 and isTwoLines(p1, p2):
+            # 2 lines : angle constraint, no choice to make
+            angle = angleBetweenLines(mySketch, p1, p2)
+            if angle is None:
+                QtGui.QMessageBox.information(
+                    None, messages[language]["Warning"],
+                    messages[language]["SelectParallelLines"])
+                activateSketchEditingWindow()
+                return
+
+        elif nbSelected == 2 and isAxisAndLine(p1, p2):
+            angle = angleWithAxis(mySketch, p2, p1.typeName)  # no choice to make either
+
+        elif nbSelected == 2 and isPointAndLine(p1, p2):
+            myConstraint = "DistancePointLine"  # no choice to make either
+
         # a line or 2 points : ask the user what kind of constraint he wants
-        if (len(sels[0].SubElementNames) == 1
-                and p1.typeIdGeometry == "Part::GeomLineSegment") \
-                or len(sels[0].SubElementNames) == 2:
-            form = getConstraintType(defaultConstraintButton(p1, p2))
+        elif singleLine or nbSelected == 2:
+            # for a line : also an angle with the X or Y axis
+            form = getConstraintType(defaultConstraintButton(p1, p2), withAngles=singleLine)
             sheckBoxConstraintConflicState = form.getCheckBoxState()
             myConstraint = forcedConstraint(p1, p2)  # an axis is selected
             if myConstraint is None:
@@ -2302,8 +2493,21 @@ def main():
                 if form.choiceConstraint in ("Cancel", ""):
                     activateSketchEditingWindow()
                     return
-                myConstraint = form.choiceConstraint  # 'DistanceX', 'DistanceY' or 'Distance'
-            p1, p2 = orderPoints(myConstraint, p1, p2)
+                # 'DistanceX', 'DistanceY', 'Distance', 'AngleX' or 'AngleY'
+                myConstraint = form.choiceConstraint
+            if myConstraint in ("AngleX", "AngleY"):
+                axisName = "H_Axis" if myConstraint == "AngleX" else "V_Axis"
+                angle = angleWithAxis(mySketch, p1, axisName)
+            else:
+                p1, p2 = orderPoints(myConstraint, p1, p2)
+
+        if angle is not None:
+            p1, p2, _ = angle
+            myConstraint = "Angle"
+            # the cell is in degrees, the constraint value in radians
+            # (the expression then gives the real value : a number without
+            # unit is read as degrees by an angle constraint)
+            cellContents = math.radians(cellContents)
 
     if getIniCheckboxStateForAlias():
         setAlias(False, True, sheetView)  # same spreadsheet as the cell
@@ -2317,10 +2521,11 @@ def main():
         cellCode,
         cellAlias,
         # "Diameter in spreadsheet gives a radius in sketch" option (value divided by 2)
-        # (form exists only for lines / points in a sketch)
+        # (form exists only for lines / points in a sketch ; never for an angle)
         divideBy2=(
                 form is not None
                 and myPadOrPocket is None
+                and myConstraint != "Angle"
                 and form.getRadiusOrDiameter() == "Radius"
         ),
     )
@@ -2343,7 +2548,7 @@ def main():
     )
     link_constraint(
         mySketch, indexConstraint, cellExpression,
-        allSelectedAreExternal(nbSelected, point1, point2),
+        allSelectedAreExternal(point1, point2),
         mySpreadsheet, cellCode,
     )
 
