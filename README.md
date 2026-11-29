@@ -134,7 +134,7 @@ The macro offers to go back.
 
 ## Creating the objects automatically
 
-If you run the macro in a new document, it offers to create what is missing: the document, a spreadsheet, a text document, a body and a sketch (on the plane of your choice), and to create the aliases automatically from a given cell. It then opens the sketch and the spreadsheet so that you can start.
+If you run the macro in a new document, it offers to create what is missing: the document, a spreadsheet, a text document, a body and a sketch (on the plane of your choice), and to create the aliases automatically from a given cell. With *Open the spreadsheet and the sketch side by side* checked (the default), it then opens the spreadsheet, puts the sketch in edit mode and shows them side by side (*Windows > Tile*), so that you can start.
 
 <img src="images/SketchConstraintFromSpreadsheet2302.png" alt="Objects creation">
 
@@ -309,7 +309,7 @@ La macro propose de revenir en arrière.
 
 ## Créer les objets automatiquement
 
-Si vous lancez la macro dans un nouveau document, elle propose de créer ce qui manque : le document, un tableur, un document texte, un corps et un sketch (sur le plan de votre choix), et de créer automatiquement les alias à partir d'une cellule donnée. Elle ouvre ensuite le sketch et le tableur pour que vous puissiez commencer.
+Si vous lancez la macro dans un nouveau document, elle propose de créer ce qui manque : le document, un tableur, un document texte, un corps et un sketch (sur le plan de votre choix), et de créer automatiquement les alias à partir d'une cellule donnée. Avec *Ouvrir le tableur et le sketch côte à côte* coché (par défaut), elle ouvre ensuite le tableur, met le sketch en mode édition et les affiche côte à côte (*Fenêtres > Fenêtres en mosaïque*), pour que vous puissiez commencer.
 
 <img src="images/SketchConstraintFromSpreadsheet2302.png" alt="Création des objets">
 
