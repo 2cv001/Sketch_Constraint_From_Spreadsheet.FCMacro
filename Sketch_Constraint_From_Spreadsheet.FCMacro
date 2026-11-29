@@ -23,8 +23,9 @@
 # == Empty cell: it gets the current value of the sketch.                 ==
 # ==                                                                      ==
 # == USE FOR A PROPERTY (Length of a Pad...):                             ==
-# == Leave the sketch edit mode, select the object in the tree, the       ==
-# == property in the property view, a cell, and run the macro.            ==
+# == Select the object in the tree, the property in the property view,    ==
+# == a cell, and run the macro. In sketch edit mode, nothing must be      ==
+# == selected in the sketch.                                              ==
 # ==                                                                      ==
 # == ALIASES: with nothing selected in the sketch, the macro creates the  ==
 # == aliases on the right of the selected cells, from their texts.        ==
@@ -40,7 +41,7 @@ __Name__ = "Sketch Constraint From Spreadsheet"
 __Comment__ = "Macro Sketch Constraint From Spreadsheet: Quickly link a sketch constraint (distance, angle, radius...) or an object property to a spreadsheet cell, using its alias or address. The macro can also create aliases automatically, with a formula if needed."  # noqa: E501
 __Author__ = "2cv001"
 __Title__ = "Macro Sketch Constraint From Spreadsheet"
-__Date__ = "2026/11/29 17:28"  # YYYY/MM/DD
+__Date__ = "2026/11/29 22:56"  # YYYY/MM/DD
 __Version__ = __Date__
 __Icon__ = "https://raw.githubusercontent.com/2cv001/Sketch_Constraint_From_Spreadsheet.FCMacro/main/Sketch_Constraint_From_Spreadsheet.png"
 # __Icon__ = "https://wiki.freecad.org/images/6/60/Sketch_Constraint_From_Spreadsheet.png"
@@ -223,8 +224,9 @@ messages = {
         "NoObjectSelected": "Vous n'avez pas sélectionné d'objets dans le sketch actif."
                             + "\nCela veut-il dire que vous souhaitez créer automatiquement des alias à droite "
                             + "des cellules sélectionnées, en utilisant le texte de ces cellules ?"
-                            + "\n\nÀ moins que vous ne souhaitiez modifier directement une propriété dans l'arbre."
-                            + "\nEn ce cas, sortez du mode d'édition du sketch.",
+                            + "\n\nÀ moins que vous ne souhaitiez lier une propriété d'un objet."
+                            + "\nEn ce cas, sélectionnez l'objet dans l'arbre et la propriété "
+                            + "dans la fenêtre des propriétés.",
         "NoActiveSpreadsheet": "Aucun tableur ouvert."
                                + "\nOuvrez un tableur et sélectionnez la cellule contenant la valeur.",
         "ConstarintConflicDetected": "Conflit de contraintes détecté. Annuler la création de la contrainte ?",
@@ -384,8 +386,9 @@ messages = {
         "NoObjectSelected": "You have not selected any objects in the active sketch."
                             + "\nDoes this mean you want to automatically create aliases to the right "
                             + "of the selected cells, using the text of these cells?"
-                            + "\n\nUnless you wish to directly modify a property in the tree."
-                            + "\nIn that case, exit the sketch edit mode.",
+                            + "\n\nUnless you wish to link a property of an object."
+                            + "\nIn that case, select the object in the tree and the property "
+                            + "in the property view.",
         "NoActiveSpreadsheet": "No spreadsheet open."
                                + "\nOpen a spreadsheet and select the cell containing the value.",
         "ConstarintConflicDetected": "Constraint conflict detected. Cancel the constraint creation?",
@@ -663,11 +666,20 @@ def selectedPropertyInPropertyView(obj=None):
         candidates = [internal for label, internal in subLabels.items()
                       if level == 0 and shown in (label, translated(label))]
         candidates += [shown, shown.replace(" ", "")]
-        found = next((c for c in candidates if pathExists(path + "." + c)), None)
+        # constraint without name : shown as 'Constraint2', path 'Constraints[1]'
+        # (after the name : a constraint really named 'Constraint2' comes first)
+        numbered = re.fullmatch(r"\D*(\d+)", shown)
+        if level == 0 and typeId.endswith("PropertyConstraintList") and numbered:
+            candidates.append("[" + str(int(numbered.group(1)) - 1) + "]")
+
+        def subPath(c):  # '[1]' follows the name directly, other sub-items after a '.'
+            return path + c if c.startswith("[") else path + "." + c
+
+        found = next((c for c in candidates if pathExists(subPath(c))), None)
         if found is None:
             print("Property path not found :", obj.Name + "." + path + " > " + shown)
             return None
-        path += "." + found
+        path = subPath(found)
 
     if not pathExists(path):
         return None
@@ -2686,14 +2698,24 @@ def main():
     indexConstraint = -1
     myConstraint = None
 
-    # Property mode (no sketch in edit mode, an object selected in the tree) :
+    # Property mode (an object selected in the tree ; if a sketch is in edit mode,
+    # nothing selected in it and a property selected in the property view) :
     # the property selected in the property view is checked first, so that an
     # existing link can be removed even when no spreadsheet is open
     sels = Gui.Selection.getSelectionEx()
     myPadOrPocket = None  # object owner of the property
     selectedProperty = None
-    if sels and not isSketchActif():
-        myPadOrPocket = sels[0].Object
+    owner = sels[0].Object if sels else None  # object whose property may be linked
+    ownerIsEditedSketch = False  # property of the edited sketch, nothing selected
+    if isSketchActif():
+        sketchElementsSelected = any(s.Object == ActiveSketch and s.SubElementNames for s in sels)
+        if owner is None:  # nothing selected : the property view shows the edited sketch
+            owner = ActiveSketch  # (ex a named constraint, under Constraints)
+            ownerIsEditedSketch = True
+        if sketchElementsSelected or selectedPropertyInPropertyView(owner) is None:
+            owner = None  # sketch mode
+    if owner is not None:
+        myPadOrPocket = owner
         noSpreadsheet = not any(o.TypeId == "Spreadsheet::Sheet" for o in App.ActiveDocument.Objects)
         if noSpreadsheet and selectedPropertyInPropertyView(myPadOrPocket) is None:
             # no spreadsheet and no property : nothing to link, the object is just
@@ -2714,7 +2736,7 @@ def main():
     # Part of setAlias : problem to create alias ?
     sels = Gui.Selection.getSelectionEx()
 
-    if not (len(sels) != 0 and len(sels[0].SubElementNames) != 0):
+    if myPadOrPocket is None and not (len(sels) != 0 and len(sels[0].SubElementNames) != 0):
 
         if len(sels) == 0 or isSketchActif():
 
@@ -2766,10 +2788,12 @@ def main():
     cellEmpty = False  # empty cell : filled later with the current value in the sketch
     cellContents = 0.0
     try:
-        if sels[0].Object.TypeId not in ["Part::Part2DObjectPython"]:  # ShapeString
+        # (property of the edited sketch : nothing may be selected, use myPadOrPocket)
+        selectedObject = myPadOrPocket if myPadOrPocket is not None else sels[0].Object
+        if selectedObject.TypeId not in ["Part::Part2DObjectPython"]:  # ShapeString
             cellContents = float(mySpreadsheet.get(cellCode))
     except ValueError:  # empty cell, text or formula error
-        if isSketchActif():
+        if myPadOrPocket is None:  # sketch mode (a property checks its cell itself)
             if mySpreadsheet.getContents(cellCode) != "":  # text or formula error
                 QtGui.QMessageBox.information(
                     None,
@@ -2900,6 +2924,13 @@ def main():
                 cellValue = None
             apply_to_property(selectedProperty, cellExpression, cellValue,
                               mySpreadSheetLabel + "." + cellCode)
+            if ownerIsEditedSketch:
+                # the row would stay selected : the next run with nothing selected
+                # (aliases creation) would take it again
+                propertyTree = Gui.getMainWindow().findChild(QtGui.QTreeView, "propertyEditorData")
+                if propertyTree is not None:
+                    propertyTree.clearSelection()
+                    propertyTree.setCurrentIndex(QtCore.QModelIndex())
             return
 
         if cellEmpty:  # the cell gets the current value in the sketch

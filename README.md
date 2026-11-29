@@ -95,7 +95,7 @@ External geometry (from another sketch, or edges of a Pad...) can be selected: i
 
 ## Linking a property of an object
 
-Leave the sketch edit mode, select **one object** in the tree (Pad, Pocket, Body, a sketch...), select the property in the property view, select the cell, and run the macro.
+Select **one object** in the tree (Pad, Pocket, Body, a sketch...), select the property in the property view, select the cell, and run the macro. This also works while a sketch is in edit mode, as long as nothing is selected in the sketch.
 
 ### What you can select in the tree and the property view
 
@@ -270,7 +270,7 @@ Les géométries externes (d'un autre sketch, ou arêtes d'une Protrusion...) pe
 
 ## Lier une propriété d'un objet
 
-Sortez du mode d'édition du sketch, sélectionnez **un objet** dans l'arbre (Protrusion, Cavité, Corps, un sketch...), sélectionnez la propriété dans la vue des propriétés, sélectionnez la cellule, et lancez la macro.
+Sélectionnez **un objet** dans l'arbre (Protrusion, Cavité, Corps, un sketch...), sélectionnez la propriété dans la vue des propriétés, sélectionnez la cellule, et lancez la macro. Cela marche aussi quand un sketch est en mode édition, à condition que rien ne soit sélectionné dans le sketch.
 
 ### Ce que l'on peut sélectionner dans l'arbre et la vue des propriétés
 
