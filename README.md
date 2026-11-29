@@ -31,7 +31,7 @@ The constraint or the property gets an expression such as `<<datas>>.Length` (al
 | 1 point and 1 axis | horizontal or vertical distance, no dialog |
 | 1 point and 1 line | distance from the point to the line |
 | 2 lines | angle between the lines (cell in degrees) |
-| 1 axis and 1 line | angle with the axis, 0 to 90° (cell in degrees) |
+| 1 axis and 1 line | angle with the axis (cell in degrees) |
 | 1 circle | dialog: radius or diameter |
 | 1 arc | dialog: radius, diameter, opening angle, or distance between its 2 ends |
 | 1 constraint | the existing constraint is linked to the cell |
@@ -139,7 +139,7 @@ La contrainte ou la propriété reçoit une expression du type `<<datas>>.Longue
 | 1 point et 1 axe | distance horizontale ou verticale, sans fenêtre |
 | 1 point et 1 ligne | distance du point à la ligne |
 | 2 lignes | angle entre les lignes (cellule en degrés) |
-| 1 axe et 1 ligne | angle avec l'axe, de 0 à 90° (cellule en degrés) |
+| 1 axe et 1 ligne | angle avec l'axe (cellule en degrés) |
 | 1 cercle | fenêtre : rayon ou diamètre |
 | 1 arc | fenêtre : rayon, diamètre, angle d'ouverture, ou distance entre ses 2 extrémités |
 | 1 contrainte | la contrainte existante est liée à la cellule |
