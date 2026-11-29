@@ -40,7 +40,7 @@ __Name__ = "Sketch Constraint From Spreadsheet"
 __Comment__ = "Macro Sketch Constraint From Spreadsheet: Quickly link a sketch constraint (distance, angle, radius...) or an object property to a spreadsheet cell, using its alias or address. The macro can also create aliases automatically, with a formula if needed."  # noqa: E501
 __Author__ = "2cv001"
 __Title__ = "Macro Sketch Constraint From Spreadsheet"
-__Date__ = "2026/11/29 16:04"  # YYYY/MM/DD
+__Date__ = "2026/11/29 17:28"  # YYYY/MM/DD
 __Version__ = __Date__
 __Icon__ = "https://raw.githubusercontent.com/2cv001/Sketch_Constraint_From_Spreadsheet.FCMacro/main/Sketch_Constraint_From_Spreadsheet.png"
 # __Icon__ = "https://wiki.freecad.org/images/6/60/Sketch_Constraint_From_Spreadsheet.png"
@@ -146,6 +146,9 @@ messages = {
         "DialogToolTip": "Si coché, les alias seront créés automatiquement à chaque exécution de la macro."
                          + "\nLes alias sont créés à droite des cellules avec texte : celle-ci et celles en dessous.",
         "DialogCheckboxAlias": "Cellule de départ pour les textes des alias :",
+        "DialogCheckboxOpenTile": "Ouvrir le tableur et le sketch côte à côte",
+        "DialogCheckboxOpenTileToolTip": "Ouvre le tableur, met le sketch en mode édition "
+                                         + "et les affiche en mosaïque (Fenêtres > Fenêtres en mosaïque).",
         "DialogCheckboxSpreadsheet": "Spreadsheet",
         "DialogTextboxSpreadsheetNameTolLip": "Nom pour les spreadsheet",
         "DialogCheckboxTextDocument": "Text document",
@@ -305,6 +308,9 @@ messages = {
         "DialogToolTip": "If checked, the aliases will be created automatically each time the macro runs."
                          + "\nThe aliases are created to the right of the cells with text: this one and those below.",
         "DialogCheckboxAlias": "Starting cell for alias texts:",
+        "DialogCheckboxOpenTile": "Open the spreadsheet and the sketch side by side",
+        "DialogCheckboxOpenTileToolTip": "Opens the spreadsheet, puts the sketch in edit mode "
+                                         + "and shows them side by side (Windows > Tile).",
         "DialogCheckboxSpreadsheet": "Spreadsheet",
         "DialogTextboxSpreadsheetNameTolLip": "Name for the spreadsheet",
         "DialogCheckboxTextDocument": "Text document",
@@ -462,7 +468,7 @@ messages = {
 
 # ===============================================================================
 # ini file : the only place where the ini file is read or written
-# sections : SettingNames, SettingsAlias, Conflict_detection
+# sections : SettingNames, SettingsAlias, SettingsOpen, Conflict_detection
 # ===============================================================================
 def _iniRead():
     config = configparser.ConfigParser()
@@ -506,6 +512,11 @@ def getIniCellForAlias():
 # Read "automatic alias" checkbox state
 def getIniCheckboxStateForAlias():
     return iniGetBool("SettingsAlias", "checkboxAlias", True)
+
+
+# Read "open the spreadsheet and the sketch side by side" checkbox state
+def getIniOpenAndTile():
+    return iniGetBool("SettingsOpen", "openAndTile", True)
 
 
 # Save starting cell for alias texts and "automatic alias" checkbox state
@@ -726,6 +737,10 @@ class Dialog(QtGui.QDialog):
 
         self.checkboxAlias.setToolTip(ToolTip)
 
+        self.checkboxOpenTile = QtGui.QCheckBox(messages[language]["DialogCheckboxOpenTile"])
+        self.checkboxOpenTile.setToolTip(messages[language]["DialogCheckboxOpenTileToolTip"])
+        self.checkboxOpenTile.setChecked(getIniOpenAndTile())
+
         self.textboxSpreadsheetName = QtGui.QLineEdit(
             getIniName("Spreadsheet")
         )
@@ -866,6 +881,7 @@ class Dialog(QtGui.QDialog):
             )
         )
         layout.addLayout(layout_Alias)
+        layout.addWidget(self.checkboxOpenTile)
 
         # Add OK and Cancel buttons
         self.buttons = QtGui.QDialogButtonBox(
@@ -932,6 +948,7 @@ class Dialog(QtGui.QDialog):
             self.checkboxSpreadsheet.isChecked()
             and self.checkboxSpreadsheet.isEnabled()
         )
+        self.update_openTile_checkbox()
 
     def update_body_checkbox(self):
         if self.bodyState == "exist":
@@ -953,6 +970,13 @@ class Dialog(QtGui.QDialog):
             self.checkboxSketch.isChecked() and self.checkboxSketch.isEnabled()
         )
         self.update_radiobuttons()
+        self.update_openTile_checkbox()
+
+    def update_openTile_checkbox(self):
+        # only possible if there will be a spreadsheet and a sketch (existing or created)
+        self.checkboxOpenTile.setEnabled(
+            self.checkboxSpreadsheet.isChecked() and self.checkboxSketch.isChecked()
+        )
 
     def update_radiobuttons(self):
         enable = self.checkboxSketch.isChecked() and self.checkboxBody.isChecked()
@@ -997,6 +1021,9 @@ class Dialog(QtGui.QDialog):
                 "textboxAlias": self.textboxAlias.text().upper(),
                 "checkboxAlias": self.checkboxAlias.isChecked(),
             },
+            "SettingsOpen": {
+                "openAndTile": self.checkboxOpenTile.isChecked(),
+            },
             "SettingNames": {
                 "Body": self.textboxBodyName.text(),
                 "Spreadsheet": self.textboxSpreadsheetName.text(),
@@ -1031,6 +1058,7 @@ def get_user_input(
         "radiobutton2": dialog.radiobutton2.isChecked(),
         "radiobutton3": dialog.radiobutton3.isChecked(),
         "checkboxAlias": dialog.checkboxAlias.isChecked(),
+        "checkboxOpenTile": dialog.checkboxOpenTile.isEnabled() and dialog.checkboxOpenTile.isChecked(),
         "textboxAlias": dialog.textboxAlias.text(),
         "textboxSpreadsheetName": dialog.textboxSpreadsheetName.text(),
         "textboxTextdocumentName": dialog.textboxTextdocumentName.text(),
@@ -1042,6 +1070,28 @@ def get_user_input(
             else "Cancel" if result == QtGui.QDialog.Rejected else "Closed"
         ),
     }
+
+
+# Open the spreadsheet, put the sketch in edit mode and show them side by side
+# (same as a double click on each of them, then Windows > Tile)
+###############################################################################
+def openSpreadsheetAndSketch(sheet, sketch):
+    if sheet is None or sketch is None:
+        return
+    App.ActiveDocument.recompute()  # a new sketch must be attached before its edition
+    Gui.ActiveDocument.getObject(sheet.Name).doubleClicked()
+    if Gui.ActiveDocument.getInEdit() is None:
+        Gui.ActiveDocument.setEdit(sketch.Name)
+    # The Start page, if open (it depends on the preferences), would take a third
+    # of the room : close it. Found by its class, its title depends on the language.
+    mdiArea = Gui.getMainWindow().findChild(QtGui.QMdiArea)
+    if mdiArea is not None:
+        for subWindow in mdiArea.subWindowList():
+            view = subWindow.widget()
+            if view is not None and view.metaObject().className() == "StartGui::StartView":
+                subWindow.close()
+    QtCore.QCoreApplication.processEvents()  # let the views open before tiling them
+    Gui.runCommand("Std_TileWindows", 0)
 
 
 # =========================================================
@@ -1123,7 +1173,6 @@ def addTheObjects():
                     firstSpreadsheet.setStyle(cellRight, "bold")
                     firstSpreadsheet.recompute()
 
-            Gui.ActiveDocument.getObject(firstSpreadsheet.Name).doubleClicked()
             objCreate = True
 
         if (
@@ -1168,9 +1217,15 @@ def addTheObjects():
                     [""],
                 )
             firstSketch.MapMode = "FlatFace"
-            # Gui.ActiveDocument.getObject(firstSketch.Name).doubleClicked()
-            Gui.runCommand("Std_TileWindows", 0)
             objCreate = True
+
+        if user_input["checkboxOpenTile"]:
+            # document given : the default one of firstObject is the one active
+            # when the macro started, None if the document has just been created
+            openSpreadsheetAndSketch(
+                firstObject("Spreadsheet::Sheet", App.ActiveDocument),
+                firstObject("Sketcher::SketchObject", App.ActiveDocument),
+            )
         return objCreate
 
     # Use the function to display the dialog box and get the user's input
@@ -2639,9 +2694,15 @@ def main():
     selectedProperty = None
     if sels and not isSketchActif():
         myPadOrPocket = sels[0].Object
-        selectedProperty = prepare_property_link(myPadOrPocket, findSpreadsheetView() is not None)
-        if selectedProperty is None:  # refused, link removed or cancelled
-            return
+        noSpreadsheet = not any(o.TypeId == "Spreadsheet::Sheet" for o in App.ActiveDocument.Objects)
+        if noSpreadsheet and selectedPropertyInPropertyView(myPadOrPocket) is None:
+            # no spreadsheet and no property : nothing to link, the object is just
+            # selected in the tree. Go on : the macro offers to create the spreadsheet
+            myPadOrPocket = None
+        else:
+            selectedProperty = prepare_property_link(myPadOrPocket, findSpreadsheetView() is not None)
+            if selectedProperty is None:  # refused, link removed or cancelled
+                return
 
     if addTheObjects():  # Creation of missing objects if wanted
         return
