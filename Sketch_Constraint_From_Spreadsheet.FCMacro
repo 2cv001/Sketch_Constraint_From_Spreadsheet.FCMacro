@@ -69,12 +69,20 @@ import FreeCADGui as Gui
 # ini file (settings saved between executions), in the macro directory
 INI_FILE = os.path.join(App.getUserMacroDir(True), "sketchConstraintFromSpreadsheet.ini")
 # --------------------------------------------------------------------------------------------------------
-# Just after one of these word, you can have a formula for Alias
+# Formula in an alias : after '_f_', with these key words
 # if your alias is 'radius_f__mul_2_plu_1' the expression will be something like
 #  <<datas>>.radius_f__mul_2_plu_1*2+1'
+# With '_x_' (the value of the cell), the formula can be anything :
+#  'radius_f__x__mul_2_plu_1' gives <<datas>>.radius_f__x__mul_2_plu_1*2+1
+#  'radius_f__lp__x__plu_1_rp__div_2' gives (<<datas>>.radius_f__lp__x__plu_1_rp__div_2+1)/2
+# Simpler : write the formula in clear, with x, in the text used for the automatic
+# aliases : 'Radius = x*2+1' gives the alias 'Radius_f__x__mul_2_plu_1' (see aliasFromLabel)
 # --------------------------------------------------------------------------------------------------------
 formulaSeparator = '_f_'
+FORMULA_VALUE = '@'  # stands for the value of the cell in a decoded formula
 dicoFormula = {
+    '_x_': FORMULA_VALUE,
+    '_pt_': '.',
     '_div_': '/',
     '_mul_': '*',
     '_plu_': '+',
@@ -1273,6 +1281,46 @@ def traitementChaineSource(chaineSource, separateur, nouveauCaract, majuscule):
     return chaineResult
 
 
+# Characters of a formula written in clear in a text, and their key word in an alias
+FORMULA_CODES = {"*": "_mul_", "/": "_div_", "+": "_plu_", "-": "_les_",
+                 "(": "_lp_", ")": "_rp_", ".": "_pt_", "x": "_x_"}
+
+
+# The formula (decoded, FORMULA_VALUE for the value) can be computed
+def isValidFormula(formula):
+    return validate_expression(formula.replace(FORMULA_VALUE, "(1.2345)"))
+
+
+######################################################################################
+# Alias made from the text of a cell (automatic aliases)
+# Words standing for the value of the cell in a formula, as x (lower case),
+# alone or between # as in Jeedom ('#value#') : English, French, German
+VALUE_WORDS = ("value", "valeur", "wert")
+
+
+# The formula, if any, starts at '=' (with or without a space before) ; x or X is the
+# value of the cell (also 'value', 'valeur', 'wert', alone or between #) ;
+# numbers (decimal point or comma), + - * / and parentheses :
+#   'Rayon trou = x*2+1'   ->  'RayonTrou_f__x__mul_2_plu_1'
+#   'Entraxe=(x+1)/2'      ->  'Entraxe_f__lp__x__plu_1_rp__div_2'
+#   'Cote = value - 1,5'   ->  'Cote_f__x__les_1_pt_5'
+# The text then says what the sketch gets : the radius is x*2+1, x being the value.
+# Otherwise (no x, letters, error) the whole text gives the name, as before.
+######################################################################################
+def aliasFromLabel(label):
+    if "=" in label:
+        name, formula = label.split("=", 1)
+        formula = formula.replace(" ", "").replace(",", ".").lower()
+        for word in VALUE_WORDS:  # 'value', 'valeur'... (also between #) : x
+            formula = formula.replace("#" + word + "#", "x").replace(word, "x")
+        aliasName = traitementChaineSource(name.strip(), separateur, nouveauCaract, majuscule)
+        if (aliasName and "x" in formula and re.fullmatch(r"[0-9.*/+\-()x]+", formula)
+                and isValidFormula(formula.replace("x", FORMULA_VALUE))):
+            return (aliasName + formulaSeparator
+                    + "".join(FORMULA_CODES.get(c, c) for c in formula))
+    return traitementChaineSource(label, separateur, nouveauCaract, majuscule)
+
+
 def get_adjacent_cells(cell):
     # Use a regular expression to separate the letters and numbers
     match = re.match(r"([a-z]+)([0-9]+)", cell, re.I)
@@ -1397,9 +1445,8 @@ def setAlias(aliasCellsSelect, aliasAuto, sheetView=None):
         next_cell = nextCell(cell)  # cell at the right
         activeCellContenu = mySpreadsheet.getContents(cell)
         # processing the character string contained in the cell
-        activeCellContenu = traitementChaineSource(
-            activeCellContenu, separateur, nouveauCaract, majuscule
-        )
+        # (with a formula written in clear : 'Rayon *2' -> 'Rayon_f__mul_2')
+        activeCellContenu = aliasFromLabel(activeCellContenu)
         if (
                 changeTexteCellule
         ):  # if the changeCellText parameter is set to True then we replace the text in the cell
@@ -2204,7 +2251,8 @@ def getGuiObjsSelect(type=""):
 # - cellCode : address of the cell (ex 'C2')
 # - cellAlias : alias of the cell, or None
 # - divideBy2 : True for the option "diameter in spreadsheet gives a radius in sketch"
-# return : cellExpression : ex '<<datas>>.C2', '<<datas>>.longueur', '<<datas>>.L_f__mul_2*2'
+# return : cellExpression : ex '<<datas>>.C2', '<<datas>>.longueur', '<<datas>>.L_f__mul_2*2',
+#          '2*<<datas>>.L_f_2_mul__x_' (alias made from the text 'L = 2*x')
 ##########################################
 def build_expression(spreadsheetLabel, cellCode, cellAlias, divideBy2):
     if cellAlias is None:
@@ -2214,11 +2262,14 @@ def build_expression(spreadsheetLabel, cellCode, cellAlias, divideBy2):
         if formulaSeparator in cellAlias:
             # formula after the separator, with key words of dicoFormula
             # ex : alias 'radius_f__mul_2_plu_1' gives '<<datas>>.radius_f__mul_2_plu_1*2+1'
+            # with '_x_' (the value) : 'r_f__lp__x__plu_1_rp__div_2' gives '(<<datas>>.r_f_...+1)/2'
             formula = cellAlias.split(formulaSeparator, 1)[1].lower()
             for word, remplacement in dicoFormula.items():
                 formula = formula.replace(word.lower(), remplacement)
-            if validate_expression('0' + formula):
-                cellExpression = cellExpression + formula
+            if FORMULA_VALUE not in formula:  # old form : the formula follows the value
+                formula = FORMULA_VALUE + formula
+            if isValidFormula(formula):
+                cellExpression = formula.replace(FORMULA_VALUE, cellExpression)
             else:
                 print('There is an error in the formula', formula)
 
