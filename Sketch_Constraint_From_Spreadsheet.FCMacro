@@ -22,6 +22,11 @@
 # ==    if not, just something like 'Spreadsheet.C2'                    ==
 # == You can select lines, points line, points, circle...               ==
 # == You can select external objects                                    ==
+# == An arc : radius, diameter, opening angle or distance of its ends   ==
+# == A circle selected by its edge : distance from the edge ;           ==
+# ==    by its center : distance from the center                        ==
+# == Empty cell : it gets the current value of the sketch               ==
+# == One Ctrl+Z cancels everything the macro did                        ==
 # ========================================================================
 # ========================================================================
 __Name__ = "Sketch Constraint From Spreadsheet"
@@ -162,7 +167,23 @@ messages = {
                              + "\n Pour retirer le pending lancer un recalcul sur le spreadsheet ou sur la cellule ou "
                              + "tapez Gui.ActiveDocument.ActiveView.getSheet().recompute(True) dans la console python. "
                              + "je ne recommande pas son utilisation car FreeCad manage mal les href.",
-        "ClickOnACellBefore": "Cliquez dans une cellule avec une valeur numérique avant de lancer la macro.",
+        "ClickOnACellBefore": "La cellule contient du texte ou une erreur.\n"
+                              + "Cliquez dans une cellule avec une valeur numérique, ou dans une cellule vide "
+                              + "pour y mettre la valeur actuelle du sketch, avant de lancer la macro.",
+        "CellEmptyWithFormula": "La cellule {cell} est vide et son alias contient une formule : "
+                                + "la macro ne peut pas calculer la valeur à y mettre.\n"
+                                + "Saisissez une valeur dans la cellule.",
+        "EdgesCross": "Le bord du cercle coupe l'autre objet : "
+                      + "une distance depuis le bord n'a pas de sens.\n"
+                      + "Sélectionnez le centre du cercle pour une distance depuis son centre, "
+                      + "ou écartez d'abord les objets.",
+        "ArcRadius": "&Rayon",
+        "ArcDiameter": "&Diamètre",
+        "ArcAngle": "Angle d'&ouverture (degrés)",
+        "HintRadius": "Rayon présélectionné (touche Entrée) : l'alias de la cellule, « {alias} », "
+                      + "commence par « rayon » ou « radius ».",
+        "HintDiameter": "Diamètre présélectionné (touche Entrée). Un alias de cellule commençant "
+                        + "par « rayon » ou « radius » présélectionne le rayon.",
         "SelectHelp": "Sélectionnez 1 ligne, 2 points, 1 point et 1 ligne, "
                       + "2 lignes ou 1 axe et 1 ligne (angle) "
                       + "ou une contrainte dans un sketch, et une cellule dans un tableur.",
@@ -304,7 +325,23 @@ messages = {
                              + "\n\nPENDING may appear in the cell.         "
                              + "\n To remove the pending status, trigger a recalculation on the spreadsheet or on the cell or "
                              + "type Gui.ActiveDocument.ActiveView.getSheet().recompute(True) in the python console.",
-        "ClickOnACellBefore": "Click on a cell with a numeric value before running the macro.",
+        "ClickOnACellBefore": "The cell contains text or an error.\n"
+                              + "Click on a cell with a numeric value, or on an empty cell "
+                              + "to put the current value of the sketch in it, before running the macro.",
+        "CellEmptyWithFormula": "The cell {cell} is empty and its alias contains a formula: "
+                                + "the macro can't compute the value to put in it.\n"
+                                + "Type a value in the cell.",
+        "EdgesCross": "The edge of the circle crosses the other object: "
+                      + "a distance from the edge has no meaning.\n"
+                      + "Select the center of the circle for a distance from its center, "
+                      + "or move the objects apart first.",
+        "ArcRadius": "&Radius",
+        "ArcDiameter": "Dia&meter",
+        "ArcAngle": "Opening &angle (degrees)",
+        "HintRadius": "Radius preselected (Enter key): the alias of the cell, '{alias}', "
+                      + "starts with 'radius' or 'rayon'.",
+        "HintDiameter": "Diameter preselected (Enter key). A cell alias starting "
+                        + "with 'radius' or 'rayon' preselects the radius.",
         "SelectHelp": "Select 1 line, 2 points, 1 point and 1 line, "
                       + "2 lines or 1 axis and 1 line (angle) "
                       + "or a constraint in a sketch, and a cell in a spreadsheet.",
@@ -1397,11 +1434,17 @@ def setAlias(aliasCellsSelect, aliasAuto, sheetView=None):
 # Ask user which sort of constraint is required
 # =======================================================
 class getConstraintType(QtGui.QDialog):
+    # widgetToFocus : button chosen by Enter ('DistanceX', 'Radius'...)
     # withAngles : also propose an angle with the X or Y axis (a single line is selected)
-    def __init__(self, widgetToFocus=None, withAngles=False):
+    # circleMode : 'circle' (a single circle : only radius and diameter) or 'arc'
+    #   (a single arc : also its opening angle and the distances between its ends)
+    # hint : tooltip of the radius and diameter buttons (why this button is preselected)
+    def __init__(self, widgetToFocus=None, withAngles=False, circleMode=None, hint=None):
         super(getConstraintType, self).__init__()
         self.widgetToFocus = widgetToFocus
         self.withAngles = withAngles
+        self.circleMode = circleMode
+        self.hint = hint
         self.initUI()
 
     def initUI(self):
@@ -1456,9 +1499,12 @@ class getConstraintType(QtGui.QDialog):
             messages[language]["getConstraintTypeWindowTitle"]
         )
         constraintsLayout = QtGui.QGridLayout()
-        constraintsLayout.addWidget(option1Button, 0, 0)
-        constraintsLayout.addWidget(option2Button, 0, 1)
-        lastRow = 1
+        withDistances = self.circleMode != "circle"  # a full circle has no ends
+        row = 0
+        if withDistances:
+            constraintsLayout.addWidget(option1Button, 0, 0)
+            constraintsLayout.addWidget(option2Button, 0, 1)
+            row = 1
         if self.withAngles:
             for column, axis in enumerate(("X", "Y")):
                 angleButton = QtGui.QPushButton(
@@ -1468,10 +1514,33 @@ class getConstraintType(QtGui.QDialog):
                 angleButton.setToolTip(messages[language]["getConstraintTypeAngle" + axis + "ToolTip"])
                 angleButton.setFocusPolicy(QtCore.Qt.NoFocus)
                 angleButton.clicked.connect(lambda checked=False, a=axis: self.onAngle(a))
-                constraintsLayout.addWidget(angleButton, 1, column)
-            lastRow = 2
-        constraintsLayout.addWidget(option3Button, lastRow, 0)
-        constraintsLayout.addWidget(option4Button, lastRow, 1)
+                constraintsLayout.addWidget(angleButton, row, column)
+            row += 1
+        if self.circleMode:  # radius, diameter, (arc) opening angle
+            circleButtons = [  # (choice, icon, text) ; 2 buttons per row
+                ("Radius", "Constraint_Radius", "ArcRadius"),
+                ("Diameter", "Constraint_Diameter", "ArcDiameter"),
+            ]
+            if self.circleMode == "arc":
+                circleButtons.append(("ArcAngle", "Constraint_InternalAngle", "ArcAngle"))
+            for index, (key, icon, text) in enumerate(circleButtons):
+                circleButton = QtGui.QPushButton(
+                    QtGui.QIcon(":/icons/constraints/" + icon + ".svg"),
+                    messages[language][text],
+                )
+                circleButton.setFocusPolicy(QtCore.Qt.NoFocus)
+                circleButton.clicked.connect(lambda checked=False, k=key: self.onCircle(k))
+                if self.hint and key in ("Radius", "Diameter"):  # why this one is preselected
+                    circleButton.setToolTip(self.hint)
+                if key == self.widgetToFocus:  # Enter : this one
+                    circleButton.setDefault(True)
+                constraintsLayout.addWidget(circleButton, row + index // 2, index % 2)
+            row += (len(circleButtons) + 1) // 2
+        if withDistances:
+            constraintsLayout.addWidget(option3Button, row, 0)
+        else:
+            option3Button.hide()
+        constraintsLayout.addWidget(option4Button, row, 1)
         constraintsLayoutBox.setLayout(constraintsLayout)
         layout.addWidget(constraintsLayoutBox)
 
@@ -1591,6 +1660,10 @@ class getConstraintType(QtGui.QDialog):
         self.save_settings()
         self.close()
 
+    def onCircle(self, key):  # 'Radius', 'Diameter' or 'ArcAngle'
+        self.choiceConstraint = key
+        self.save_settings()
+        self.close()
     def onOptionCheckBox(self):
         # Save checkbox state to file
         iniSet({"Conflict_detection": {"save_checkbox_state": int(self.getCheckBoxState())}})
@@ -1807,11 +1880,37 @@ POINT_NAMES = ("Vertex", "V_Axis", "H_Axis", "RootPoint")
 LINE_NAMES = ("Edge", "ExternalEdge")  # internal or external line, circle...
 
 
-# A point for a distance : a vertex (internal or external), an axis, the origin,
-# or a circle / arc of circle (internal or external), standing for its center
+# A point for a distance : a vertex (internal or external, the center of a circle
+# included), an axis (standing for the origin) or the origin
 def isPointLike(p):
-    return p.typeName in POINT_NAMES or (
-        p.typeName in LINE_NAMES and p.typeIdGeometry in CIRCLE_TYPES)
+    return p.typeName in POINT_NAMES
+
+
+# A circle or an arc of circle (internal or external) selected by its edge
+# (the selection decides : the edge gives a distance from the edge,
+# the center vertex gives a distance from the center)
+def isCircle(p):
+    return p is not None and p.typeName in LINE_NAMES and p.typeIdGeometry in CIRCLE_TYPES
+
+
+######################################################################################
+# Distance from the edge of a circle : a circle (by its edge) and a point, a line,
+# an axis or another circle (by its edge)
+# return (p1, p2) in the order used by the constraint :
+#   (point, circle) or (circle, line / axis / circle) ; None if not such a selection
+######################################################################################
+def edgeDistanceOrder(p1, p2):
+    if p2 is None or not (isCircle(p1) or isCircle(p2)):
+        return None
+    if not isCircle(p1):  # the circle first
+        p1, p2 = p2, p1
+    if isCircle(p2) or isLine(p2):
+        return p1, p2
+    if p2.typeName in AXIS_GEO:  # the axis as a line
+        return p1, axisFeature(p2.typeName)
+    if isPointLike(p2):  # the point first
+        return p2, p1
+    return None
 
 
 # A line (internal or external) as a whole
@@ -1838,13 +1937,16 @@ def isAxisAndLine(p1, p2):
 ######################################################################################
 # Analyse the selection in the sketch in edit mode
 # Valid selections : 1 line, 1 circle (or its center), 1 constraint,
-#                    2 points, 1 circle + 1 point, 2 lines (angle),
+#                    2 points (a center of circle is a point), 2 lines (angle),
 #                    1 point + 1 line (distance from the point to the line),
-#                    1 axis + 1 line (angle with the axis)
+#                    1 axis + 1 line (angle with the axis),
+#                    1 circle by its edge + 1 point, line, axis or circle by its edge
+#                    (distance from the edge)
 # return (p1, p2, indexConstraint, error)
 # - p1, p2 : Feature of the 2 points (p2 is None for a circle or a constraint)
 #   for a line : its start point and its end point
 #   for a point (an axis) and a line : the point (the axis), then the line
+#   with the edge of a circle : see edgeDistanceOrder
 #   (whatever the selection order)
 # - indexConstraint : index of the selected constraint, -1 if none
 # - error : message to show if the selection is not valid, else None
@@ -1879,11 +1981,16 @@ def analyse_selection(mySketch, sels):
             p1, p2 = p2, p1
         if isAxisAndLine(p1, p2):  # angle between the line and the axis
             return p1, p2, -1, None
+        if isCircle(p1) or isCircle(p2):  # distance from the edge of the circle
+            ordered = edgeDistanceOrder(p1, p2)
+            if ordered is None:  # circle + ellipse...
+                return p1, p2, -1, msg["SelectTwoNotPoints"] + "\n" + msg["SelectHelp"]
+            return ordered[0], ordered[1], -1, None
         if isPointAndLine(p2, p1):  # line, then point : the point first
             p1, p2 = p2, p1
         if isPointAndLine(p1, p2):  # distance from the point to the line
             return p1, p2, -1, None
-        # 2 points (a circle, internal or external, in any order, gives its center)
+        # 2 points (vertices, centers of circles, axes, origin), in any order
         if not (isPointLike(p1) and isPointLike(p2)):
             return p1, p2, -1, msg["SelectTwoNotPoints"] + "\n" + msg["SelectHelp"]
     return p1, p2, indexConstraint, None
@@ -1904,8 +2011,8 @@ def isTwoLines(p1, p2):
 # return None if the lines are parallel
 ######################################################################################
 def angleBetweenLines(mySketch, p1, p2):
-    line1 = lineGeometryOf(mySketch, p1)
-    line2 = lineGeometryOf(mySketch, p2)
+    line1 = featureGeometry(mySketch, p1)
+    line2 = featureGeometry(mySketch, p2)
     ends1 = (line1.StartPoint, line1.EndPoint)
     ends2 = (line2.StartPoint, line2.EndPoint)
     # ends (1 = start, 2 = end) of the 2 lines closest to each other
@@ -1926,8 +2033,8 @@ def angleBetweenLines(mySketch, p1, p2):
     return p1, p2, angle
 
 
-# Geometry of a selected line (internal or external)
-def lineGeometryOf(mySketch, p):
+# Geometry of a selected object (line, circle... internal or external)
+def featureGeometry(mySketch, p):
     tabExternalGeometry = [
         (item[0].Name, objName)
         for item in mySketch.ExternalGeometry
@@ -1948,7 +2055,7 @@ def axisFeature(axisName):
 #   set, in the order giving a positive angle ; angle in radians
 ######################################################################################
 def angleWithAxis(mySketch, line, axisName):
-    geo = lineGeometryOf(mySketch, line)
+    geo = featureGeometry(mySketch, line)
     axis = axisFeature(axisName)
     axisDir = App.Vector(1, 0, 0) if axisName == "H_Axis" else App.Vector(0, 1, 0)
     lineDir = geo.EndPoint - geo.StartPoint
@@ -1962,6 +2069,86 @@ def angleWithAxis(mySketch, line, axisName):
     if angle < 0:
         return line, axis, -angle
     return axis, line, angle
+
+
+# The 2 ends (start, end) of a selected arc, as 2 selected points
+def arcEnds(mySketch, arc):
+    ends = []
+    for pos in (1, 2):
+        point = mySketch.getPoint(arc.index, pos)
+        ends.append(arc._replace(extremite=pos, x=point.x, y=point.y))
+    return ends
+
+
+# Distance from the point P to the (infinite) line carrying the segment 'line'
+def distancePointToLine(P, line):
+    direction = line.EndPoint - line.StartPoint
+    v = P - line.StartPoint
+    return abs(v.x * direction.y - v.y * direction.x) / direction.Length
+
+
+######################################################################################
+# Current value, in the sketch, of the constraint about to be created
+# (used to fill an empty cell : the constraint then doesn't move anything)
+# - myConstraint : 'DistanceX', 'DistanceY', 'Distance', 'DistancePointLine',
+#   'EdgeDistance', 'Angle', 'ArcAngle', 'Radius' or 'Diameter'
+# - p1, p2 : Feature of the selected objects, in the order used for the constraint
+# - angleValue : for 'Angle', the angle computed with the constraint (radians)
+# return : the value (mm, or radians for an angle)
+######################################################################################
+def measuredValue(mySketch, myConstraint, p1, p2, angleValue=None):
+    def point(p):  # position of a point, an end of a line or a center
+        return mySketch.getPoint(p.index, p.extremite)
+
+    if myConstraint == "Angle":
+        return angleValue
+    geo1 = featureGeometry(mySketch, p1)
+    if myConstraint == "Radius":
+        return geo1.Radius
+    if myConstraint == "Diameter":
+        return 2 * geo1.Radius
+    if myConstraint == "ArcAngle":
+        return geo1.LastParameter - geo1.FirstParameter
+    if myConstraint == "DistanceX":
+        return point(p2).x - point(p1).x
+    if myConstraint == "DistanceY":
+        return point(p2).y - point(p1).y
+    if myConstraint == "Distance":
+        return (point(p2) - point(p1)).Length
+    if myConstraint == "DistancePointLine":
+        return distancePointToLine(point(p1), featureGeometry(mySketch, p2))
+    if myConstraint == "EdgeDistance":
+        geo2 = featureGeometry(mySketch, p2)
+        if isCircle(p1) and isCircle(p2):  # gap between the 2 circles
+            d = (geo2.Center - geo1.Center).Length
+            r1, r2 = geo1.Radius, geo2.Radius
+            if d >= r1 + r2:  # one beside the other
+                return d - r1 - r2
+            return abs(r1 - r2) - d  # one inside the other (see edgesCross)
+        if isLine(p2) or p2.typeName in AXIS_GEO:  # circle, then line or axis
+            return abs(distancePointToLine(geo1.Center, geo2) - geo1.Radius)
+        return abs((point(p1) - geo2.Center).Length - geo2.Radius)  # point, then circle
+    raise ValueError("Unknown constraint " + str(myConstraint))
+
+
+# Distance from the edge of a circle (p1) to a line, an axis or another circle (p2) :
+# True if they cross each other now. Such a distance has no meaning, and the
+# Sketcher solver gives unexpected results with it.
+def edgesCross(mySketch, p1, p2):
+    if not isCircle(p1) or (isPointLike(p2) and p2.typeName not in AXIS_GEO):
+        return False  # a point (not an axis : here, an axis is a line) : always right
+    geo1, geo2 = featureGeometry(mySketch, p1), featureGeometry(mySketch, p2)
+    tolerance = 1e-7
+    if isCircle(p2):
+        d = (geo2.Center - geo1.Center).Length
+        return abs(geo1.Radius - geo2.Radius) + tolerance < d < geo1.Radius + geo2.Radius - tolerance
+    return distancePointToLine(geo1.Center, geo2) < geo1.Radius - tolerance
+
+
+# Number written in a cell : 12.5 (not 12.500000), 6 decimals at most
+def formatNumber(value):
+    text = "{:.6f}".format(value).rstrip("0").rstrip(".")
+    return "0" if text in ("-0", "") else text
 
 
 # Button having the focus in the dialog box :
@@ -2017,13 +2204,9 @@ def getGuiObjsSelect(type=""):
 # - cellCode : address of the cell (ex 'C2')
 # - cellAlias : alias of the cell, or None
 # - divideBy2 : True for the option "diameter in spreadsheet gives a radius in sketch"
-# return :
-# - cellExpression : ex '<<datas>>.C2', '<<datas>>.longueur', '<<datas>>.L_f__mul_2*2'
-# - isRadius : True if the alias starts with 'radius' or 'rayon'
-#   (a circle then gets a Radius constraint instead of a Diameter constraint)
+# return : cellExpression : ex '<<datas>>.C2', '<<datas>>.longueur', '<<datas>>.L_f__mul_2*2'
 ##########################################
 def build_expression(spreadsheetLabel, cellCode, cellAlias, divideBy2):
-    isRadius = False
     if cellAlias is None:
         cellExpression = "<<" + spreadsheetLabel + ">>." + cellCode
     else:
@@ -2038,12 +2221,16 @@ def build_expression(spreadsheetLabel, cellCode, cellAlias, divideBy2):
                 cellExpression = cellExpression + formula
             else:
                 print('There is an error in the formula', formula)
-        elif any(cellAlias.lower().startswith(word) for word in ("rayon", "radius")):
-            isRadius = True
 
     if divideBy2:
         cellExpression = f"({cellExpression})/2"
-    return cellExpression, isRadius
+    return cellExpression
+
+
+# A single circle or arc : the radius is preselected if the alias of the cell
+# starts with 'rayon' or 'radius' (with or without a formula), else the diameter
+def aliasMeansRadius(cellAlias):
+    return (cellAlias or "").lower().startswith(("rayon", "radius"))
 
 
 ##########################################
@@ -2279,32 +2466,32 @@ def askLinkAction(message, allowReplace=True):
 ##########################################
 # Add the constraint to the sketch
 # Parameters :
-# - nbSelected : number of selected objects (1 or 2)
-# - typeIdGeometry1 : type of the first selected object (circle, line, 'Constraint'...)
-# - point1, point2 : (indexObject, indexExtremite, isInternalObject)
-# - myConstraint : 'DistanceX', 'DistanceY' or 'Distance' (lines and points)
-# - cellContents : value of the cell
-# - isRadius : a circle gets a Radius constraint instead of a Diameter constraint
+# - p1, p2 : Feature of the selected objects, in the order used for the constraint
+#   (p2 is None for a single circle or a constraint)
+# - myConstraint : 'DistanceX', 'DistanceY', 'Distance', 'Angle' (4 numbers : 2 points
+#   or 2 lines with their ends), 'DistancePointLine', 'EdgeDistance', 'ArcAngle',
+#   'Radius', 'Diameter', or None for a selected constraint
+# - value : value of the constraint (mm, or radians for an angle)
 # - indexConstraint : index of the selected constraint, if a constraint is selected
 # return : index of the constraint (new one, or the selected one)
 ##########################################
-def create_constraint(mySketch, nbSelected, typeIdGeometry1, point1, point2,
-                      myConstraint, cellContents, isRadius, indexConstraint):
-    if nbSelected == 1 and typeIdGeometry1 in CIRCLE_TYPES:  # internal or external circle
-        indexConstraint = mySketch.addConstraint(
-            Sketcher.Constraint("Radius" if isRadius else "Diameter", point1[0], cellContents)
-        )
+def create_constraint(mySketch, p1, p2, myConstraint, value, indexConstraint):
+    if myConstraint is None:  # a constraint is selected
+        return indexConstraint
+    if myConstraint in ("Radius", "Diameter"):  # internal or external circle / arc
+        constraint = Sketcher.Constraint(myConstraint, p1.index, value)
+    elif myConstraint == "ArcAngle":  # opening angle of an arc
+        constraint = Sketcher.Constraint("Angle", p1.index, value)
     elif myConstraint == "DistancePointLine":  # point (or circle center), then line
-        indexConstraint = mySketch.addConstraint(
-            Sketcher.Constraint("Distance", point1[0], point1[1], point2[0], cellContents)
-        )
-    elif typeIdGeometry1 != "Constraint":  # a line, 2 points or 2 lines (angle)
-        indexConstraint = mySketch.addConstraint(
-            Sketcher.Constraint(
-                myConstraint, point1[0], point1[1], point2[0], point2[1], cellContents
-            )
-        )
-    return indexConstraint
+        constraint = Sketcher.Constraint("Distance", p1.index, p1.extremite, p2.index, value)
+    elif myConstraint == "EdgeDistance" and not isCircle(p1):  # point, then circle (edge)
+        constraint = Sketcher.Constraint("Distance", p1.index, p1.extremite, p2.index, value)
+    elif myConstraint == "EdgeDistance":  # circle, then line or circle (edges)
+        constraint = Sketcher.Constraint("Distance", p1.index, p2.index, value)
+    else:  # a line, 2 points or 2 lines (angle)
+        constraint = Sketcher.Constraint(
+            myConstraint, p1.index, p1.extremite, p2.index, p2.extremite, value)
+    return mySketch.addConstraint(constraint)
 
 
 # True if only external objects (from another sketch) are selected :
@@ -2361,7 +2548,8 @@ def remove_if_conflict(mySketch, indexConstraint, confirm=askYesNo):
 ##########################################
 def main():
     form = None
-    sheckBoxConstraintConflicState = False
+    # conflict detection : as last time in the dialog box (also when it is not shown)
+    sheckBoxConstraintConflicState = iniGetBool("Conflict_detection", "save_checkbox_state", True)
     indexConstraint = -1
     myConstraint = None
 
@@ -2437,23 +2625,27 @@ def main():
     cellCode = sheetView.currentIndex()
     print("Spreadsheet cell used:", mySpreadSheetLabel + "." + cellCode)
 
+    cellEmpty = False  # empty cell : filled later with the current value in the sketch
+    cellContents = 0.0
     try:
         if sels[0].Object.TypeId not in ["Part::Part2DObjectPython"]:  # ShapeString
-            cellContents = mySpreadsheet.get(cellCode)
             cellContents = float(mySpreadsheet.get(cellCode))
     except ValueError:  # empty cell, text or formula error
         if isSketchActif():
-            QtGui.QMessageBox.information(
-                None,
-                messages[language]["Warning"],
-                messages[language]["ClickOnACellBefore"],
-            )
-            return
+            if mySpreadsheet.getContents(cellCode) != "":  # text or formula error
+                QtGui.QMessageBox.information(
+                    None,
+                    messages[language]["Warning"],
+                    messages[language]["ClickOnACellBefore"],
+                )
+                return
+            cellEmpty = True
 
     # Part sketch
     # ----------------------------
     sels = Gui.Selection.getSelectionEx()
     p1 = p2 = None
+    angleValue = None  # for an angle constraint : the current angle (radians)
     if myPadOrPocket is None:  # a sketch is in edit mode
         p1, p2, indexConstraint, error = analyse_selection(mySketch, sels)
         if error:
@@ -2478,8 +2670,42 @@ def main():
         elif nbSelected == 2 and isAxisAndLine(p1, p2):
             angle = angleWithAxis(mySketch, p2, p1.typeName)  # no choice to make either
 
+        elif nbSelected == 2 and (isCircle(p1) or isCircle(p2)):
+            # the edge of a circle is selected : distance from the edge
+            # (to measure from the center, select the center of the circle)
+            myConstraint = "EdgeDistance"
+            if edgesCross(mySketch, p1, p2):
+                QtGui.QMessageBox.information(
+                    None, messages[language]["Warning"], messages[language]["EdgesCross"])
+                activateSketchEditingWindow()
+                return
+
         elif nbSelected == 2 and isPointAndLine(p1, p2):
             myConstraint = "DistancePointLine"  # no choice to make either
+
+        elif nbSelected == 1 and p1.typeIdGeometry in CIRCLE_TYPES:
+            # a circle : radius or diameter ;
+            # an arc : also its opening angle, or the distance between its 2 ends.
+            # Preselected (Enter) : radius if the alias of the cell starts with
+            # 'rayon' or 'radius', else diameter ; the hint says why
+            alias = mySpreadsheet.getAlias(cellCode)
+            if aliasMeansRadius(alias):
+                preselected, hint = "Radius", messages[language]["HintRadius"].format(alias=alias)
+            else:
+                preselected, hint = "Diameter", messages[language]["HintDiameter"]
+            isArc = p1.typeIdGeometry == "Part::GeomArcOfCircle"
+            form = getConstraintType(preselected, circleMode="arc" if isArc else "circle", hint=hint)
+            form.exec()  # open dialog box
+            sheckBoxConstraintConflicState = form.getCheckBoxState()
+            if form.choiceConstraint in ("Cancel", ""):
+                activateSketchEditingWindow()
+                return
+            # 'Radius', 'Diameter', 'ArcAngle', 'DistanceX', 'DistanceY' or 'Distance'
+            myConstraint = form.choiceConstraint
+            if myConstraint in ("DistanceX", "DistanceY", "Distance"):
+                # the 2 ends of the arc (1 = start, 2 = end), as for a line
+                p1, p2 = arcEnds(mySketch, p1)
+                p1, p2 = orderPoints(myConstraint, p1, p2)
 
         # a line or 2 points : ask the user what kind of constraint he wants
         elif singleLine or nbSelected == 2:
@@ -2502,65 +2728,94 @@ def main():
                 p1, p2 = orderPoints(myConstraint, p1, p2)
 
         if angle is not None:
-            p1, p2, _ = angle
+            p1, p2, angleValue = angle
             myConstraint = "Angle"
+
+    isAngle = myConstraint in ("Angle", "ArcAngle")
+    doc = App.ActiveDocument
+    done = False
+    if myPadOrPocket is None:
+        # all the changes (alias, cell, constraint) are cancelled with one Ctrl+Z
+        doc.openTransaction("Constraint from spreadsheet")
+    try:
+        if getIniCheckboxStateForAlias():
+            setAlias(False, True, sheetView)  # same spreadsheet as the cell
+
+        # create constraint
+        # =================================
+        # get value for constraint
+        cellAlias = App.ActiveDocument.getObject(mySpreadSheetName).getAlias(cellCode)
+        # "Diameter in spreadsheet gives a radius in sketch" option (value divided by 2)
+        # (form exists only when the dialog box is used in a sketch ; never for an angle)
+        divideBy2 = (
+                form is not None
+                and myPadOrPocket is None
+                and not isAngle
+                and form.getRadiusOrDiameter() == "Radius"
+        )
+        cellExpression = build_expression(mySpreadSheetLabel, cellCode, cellAlias, divideBy2)
+
+        if myPadOrPocket is not None:
+            try:
+                cellValue = mySpreadsheet.get(cellCode)
+            except Exception:  # on purpose : empty cell or cell error, depending on the FreeCAD version
+                cellValue = None
+            apply_to_property(selectedProperty, cellExpression, cellValue,
+                              mySpreadSheetLabel + "." + cellCode)
+            return
+
+        if cellEmpty:  # the cell gets the current value in the sketch
+            if cellAlias is not None and formulaSeparator in cellAlias:
+                QtGui.QMessageBox.information(
+                    None, messages[language]["Warning"],
+                    messages[language]["CellEmptyWithFormula"].format(
+                        cell=mySpreadSheetLabel + "." + cellCode))
+                activateSketchEditingWindow()
+                return
+            if myConstraint is None:  # a constraint is selected : its value
+                selectedConstraint = mySketch.Constraints[indexConstraint]
+                cellContents = selectedConstraint.Value
+                isAngle = selectedConstraint.Type == "Angle"
+            else:
+                cellContents = measuredValue(mySketch, myConstraint, p1, p2, angleValue)
+            cellValue = math.degrees(cellContents) if isAngle else cellContents
+            if divideBy2:
+                cellValue *= 2
+            mySpreadsheet.set(cellCode, formatNumber(cellValue))
+            mySpreadsheet.recompute()
+            print("Empty cell", mySpreadSheetLabel + "." + cellCode, "filled with", formatNumber(cellValue))
+        elif isAngle:
             # the cell is in degrees, the constraint value in radians
             # (the expression then gives the real value : a number without
             # unit is read as degrees by an angle constraint)
             cellContents = math.radians(cellContents)
 
-    if getIniCheckboxStateForAlias():
-        setAlias(False, True, sheetView)  # same spreadsheet as the cell
+        indexConstraint = create_constraint(
+            mySketch, p1, p2, myConstraint, cellContents, indexConstraint)
+        point1 = (p1.index, p1.extremite, p1.isInternal)
+        point2 = (p2.index, p2.extremite, p2.isInternal) if p2 else (None, None, True)
+        link_constraint(
+            mySketch, indexConstraint, cellExpression,
+            allSelectedAreExternal(point1, point2),
+            mySpreadsheet, cellCode,
+        )
 
-    # create constraint
-    # =================================
-    # get value for constraint
-    cellAlias = App.ActiveDocument.getObject(mySpreadSheetName).getAlias(cellCode)
-    cellExpression, isRadius = build_expression(
-        mySpreadSheetLabel,
-        cellCode,
-        cellAlias,
-        # "Diameter in spreadsheet gives a radius in sketch" option (value divided by 2)
-        # (form exists only for lines / points in a sketch ; never for an angle)
-        divideBy2=(
-                form is not None
-                and myPadOrPocket is None
-                and myConstraint != "Angle"
-                and form.getRadiusOrDiameter() == "Radius"
-        ),
-    )
+        # put Sketch window ahead
+        activateSketchEditingWindow()
+        Gui.Selection.clearSelection()
 
-    if myPadOrPocket is not None:
-        try:
-            cellValue = mySpreadsheet.get(cellCode)
-        except Exception:  # on purpose : empty cell or cell error, depending on the FreeCAD version
-            cellValue = None
-        apply_to_property(selectedProperty, cellExpression, cellValue,
-                          mySpreadSheetLabel + "." + cellCode)
-        return
+        mySketch.recompute()
+        if sheckBoxConstraintConflicState:
+            remove_if_conflict(mySketch, indexConstraint)
 
-    nbSelected = len(sels[0].SubElementNames)
-    point1 = (p1.index, p1.extremite, p1.isInternal)
-    point2 = (p2.index, p2.extremite, p2.isInternal) if p2 else (None, None, True)
-    indexConstraint = create_constraint(
-        mySketch, nbSelected, p1.typeIdGeometry, point1, point2,
-        myConstraint, cellContents, isRadius, indexConstraint,
-    )
-    link_constraint(
-        mySketch, indexConstraint, cellExpression,
-        allSelectedAreExternal(point1, point2),
-        mySpreadsheet, cellCode,
-    )
-
-    # put Sketch window ahead
-    activateSketchEditingWindow()
-    Gui.Selection.clearSelection()
-
-    mySketch.recompute()
-    if sheckBoxConstraintConflicState:
-        remove_if_conflict(mySketch, indexConstraint)
-
-    recomputeAll()
+        recomputeAll()
+        done = True
+    finally:
+        if myPadOrPocket is None:
+            if done:
+                doc.commitTransaction()
+            else:  # cancelled, or error : nothing is changed
+                doc.abortTransaction()
     activateSketchEditingWindow()
 
     return
