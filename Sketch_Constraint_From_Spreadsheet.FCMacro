@@ -1,44 +1,51 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
-# ========================================================================
+# ==========================================================================
 # Macro Sketch Constraint From Spreadsheet
 # file name : Sketch_Constraint_From_Spreadsheet.FCMacro
-# ========================================================================
-# ==                                                                    ==
-# == Adds a length constraint to a line, circle, points ...             ==
-# == using a spreadsheet cell alias or name (ex. C2).                   ==
-# == Future changes to the spreadsheet will update the constraint.      ==
-# == if necessary, the macro help you to create alias                   ==
-# == USE:                                                               ==
-# == 1) Select 1 line, 2 points or a constraint in the sketch           ==
-# ==    or 1 point and 1 line, or 2 lines or 1 axis and 1 line          ==
-# ==    (angle, the cell is in degrees)                                 ==
-# == 2) Select a cell in a spreadsheet (1 and 2 in any order)           ==
-# == 3) Launch the macro, from the spreadsheet or from the sketch       ==
-# ==    (from the sketch, the cell selected in the last active          ==
-# ==    spreadsheet is used, see the report view)                       ==
-# ==    if the cell has an alias, the length property will be something ==
-# ==    like 'Spreadsheet.alias'.                                       ==
-# ==    if not, just something like 'Spreadsheet.C2'                    ==
-# == You can select lines, points line, points, circle...               ==
-# == You can select external objects                                    ==
-# == An arc : radius, diameter, opening angle or distance of its ends   ==
-# == A circle selected by its edge : distance from the edge ;           ==
-# ==    by its center : distance from the center                        ==
-# == Empty cell : it gets the current value of the sketch               ==
-# == One Ctrl+Z cancels everything the macro did                        ==
-# ========================================================================
-# ========================================================================
+# ==========================================================================
+# == Links a sketch constraint, or a property of an object, to a          ==
+# == spreadsheet cell, using its alias or its address (ex. C2).           ==
+# == Future changes to the spreadsheet update the constraint or property. ==
+# == The macro can also create the aliases from the texts of the cells.   ==
+# ==                                                                      ==
+# == USE IN A SKETCH:                                                     ==
+# == 1) In the sketch being edited, select 1 line, 2 points, 1 point and  ==
+# ==    1 line, 2 lines (angle), 1 axis and 1 line (angle), 1 circle,     ==
+# ==    1 arc, or an existing constraint. External objects are accepted.  ==
+# ==    A circle selected by its edge: distance from its edge;            ==
+# ==    by its center: distance from its center.                          ==
+# == 2) Select a cell in a spreadsheet (1 and 2 in any order).            ==
+# == 3) Run the macro, from the spreadsheet or from the sketch (from the  ==
+# ==    sketch, the cell selected in the last active spreadsheet is used, ==
+# ==    see the report view). The constraint gets an expression like      ==
+# ==    <<Spreadsheet>>.alias, or <<Spreadsheet>>.C2 without alias.       ==
+# == Empty cell: it gets the current value of the sketch.                 ==
+# ==                                                                      ==
+# == USE FOR A PROPERTY (Length of a Pad...):                             ==
+# == Leave the sketch edit mode, select the object in the tree, the       ==
+# == property in the property view, a cell, and run the macro.            ==
+# ==                                                                      ==
+# == ALIASES: with nothing selected in the sketch, the macro creates the  ==
+# == aliases on the right of the selected cells, from their texts.        ==
+# == A formula can follow '=': with 'Radius = x*2+1' and 7 in the cell,   ==
+# == the constraint gets 7*2+1 = 15 (x is the number in the cell).        ==
+# ==                                                                      ==
+# == One Ctrl+Z cancels everything the macro did.                         ==
+# == Details and examples: README of                                      ==
+# == https://github.com/2cv001/Sketch_Constraint_From_Spreadsheet.FCMacro ==
+# ==========================================================================
 __Name__ = "Sketch Constraint From Spreadsheet"
 # Addon Manager reads metadata line by line : keep each value on a single line
-__Comment__ = "Macro Sketch Constraint From Spreadsheet: Quickly add a fully dynamic length constraint to a sketch element, using a spreadsheet cell alias or address, or link spreadsheet values to object properties. The macro can also create aliases automatically."  # noqa: E501
+__Comment__ = "Macro Sketch Constraint From Spreadsheet: Quickly link a sketch constraint (distance, angle, radius...) or an object property to a spreadsheet cell, using its alias or address. The macro can also create aliases automatically, with a formula if needed."  # noqa: E501
 __Author__ = "2cv001"
 __Title__ = "Macro Sketch Constraint From Spreadsheet"
 __Date__ = "2026/11/23 08:50"  # YYYY/MM/DD
 __Version__ = __Date__
-__Icon__ = "https://wiki.freecad.org/images/6/60/Sketch_Constraint_From_Spreadsheet.png"
-# __Icon__ = "https://raw.githubusercontent.com/2cv001/FreeCAD-macros/master/Spreadsheet/Sketch_Constraint_From_Spreadsheet.png"
+__Icon__ = "https://raw.githubusercontent.com/2cv001/Sketch_Constraint_From_Spreadsheet.FCMacro/main/Sketch_Constraint_From_Spreadsheet.png"
+# __Icon__ = "https://wiki.freecad.org/images/6/60/Sketch_Constraint_From_Spreadsheet.png"
 __Wiki__ = "https://wiki.freecad.org/Macro_sketchConstraintFromSpreadsheet"
+__Web__ = "https://github.com/2cv001/Sketch_Constraint_From_Spreadsheet.FCMacro"
 __License__ = "Apache-2.0"
 
 from PySide import QtGui
