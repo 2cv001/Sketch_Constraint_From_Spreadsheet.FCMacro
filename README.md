@@ -12,15 +12,15 @@ The macro is multilingual, currently supporting English and French. The language
 
 ## Usage
 
-1. Select the elements in the sketch being edited (see the table below).
+1. Select what to link: elements in the sketch being edited (see the table below), or a property of an object (see *Linking a property of an object*).
 2. Select a cell in a spreadsheet (steps 1 and 2 in any order).
 3. Run the macro, from the spreadsheet or from the sketch. From the sketch, the cell selected in the last active spreadsheet is used (shown in the report view).
 
-The constraint gets an expression such as `<<datas>>.Length` (alias) or `<<datas>>.C2` (no alias).
+The constraint or the property gets an expression such as `<<datas>>.Length` (alias) or `<<datas>>.C2` (no alias).
 
-**If the cell is empty**, it gets the current value of the sketch: the constraint is created without moving anything. Handy to draw first and set up the spreadsheet afterwards.
+**If the cell is empty** (sketch only), it gets the current value of the sketch: the constraint is created without moving anything. Handy to draw first and set up the spreadsheet afterwards.
 
-**One Ctrl+Z** cancels everything the macro did (alias, cell, constraint).
+**One Ctrl+Z** cancels what the macro did (in a sketch: alias, cell and constraint; for a property: the link).
 
 ## What you can select in the sketch
 
@@ -62,13 +62,13 @@ Write the names in a column, and the values in the column on the right:
 
 Select the cells of the names (A1:A2), and run the macro without anything selected in the sketch (or with no sketch being edited), then confirm: the cells of the values get the aliases `Length` and `HoleDiameter`. Accents and invalid characters are removed.
 
-In the dialog box, *Texts for automatic aliases in this cell and below* creates them each time a constraint is linked, starting from the given cell.
+In the dialog box, *Texts for automatic aliases in this cell and below* creates them each time a constraint or a property is linked, starting from the given cell.
 
 ### Formula in the text
 
-To give the sketch a value computed from the cell, write the formula after `=`, with `x` standing for the value:
+To give the constraint or the property a value computed from the cell, write the formula after `=`, with `x` standing for the value:
 
-| Text | Alias created | The sketch gets |
+| Text | Alias created | The constraint or property gets |
 |---|---|---|
 | `Radius = x*2+10` | `Radius_f__x__mul_2_plu_10` | value × 2 + 10 |
 | `Center distance = (x+1)/2` | `CenterDistance_f__lp__x__plu_1_rp__div_2` | (value + 1) / 2 |
@@ -76,7 +76,7 @@ To give the sketch a value computed from the cell, write the formula after `=`, 
 
 The value can be written `x`, `X`, `value`, `valeur`, `wert`, or between `#` (`#value#`). Numbers (decimal point or comma), `+ - * /` and parentheses are allowed; write `2*x`, not `2x`. Without a valid formula, the whole text gives the name of the alias, as before.
 
-If you change the formula, the alias changes when the aliases are created again: select the constraint and the cell, and run the macro again to apply the new formula.
+If you change the formula, the alias changes when the aliases are created again. To apply the new formula, run the macro again on each constraint or property that uses it: select the constraint (or the property in the property view) and the cell, and run the macro; for a property, choose *Replace by the selected cell* when the macro says it is already linked.
 
 Aliases with a formula typed by hand (`Radius_f__mul_2`, key words `_mul_ _div_ _plu_ _les_ _lp_ _rp_ _pt_ _x_`) still work.
 
@@ -98,15 +98,15 @@ La macro est multilingue, actuellement en anglais et en français. La langue uti
 
 ## Utilisation
 
-1. Sélectionnez les éléments dans le sketch en cours d'édition (voir le tableau ci-dessous).
+1. Sélectionnez ce qu'il faut lier : des éléments du sketch en cours d'édition (voir le tableau ci-dessous), ou une propriété d'un objet (voir *Lier une propriété d'un objet*).
 2. Sélectionnez une cellule dans un tableur (étapes 1 et 2 dans n'importe quel ordre).
 3. Lancez la macro, depuis le tableur ou depuis le sketch. Depuis le sketch, c'est la cellule sélectionnée dans le dernier tableur actif qui est utilisée (affichée dans la vue rapport).
 
-La contrainte reçoit une expression du type `<<datas>>.Longueur` (alias) ou `<<datas>>.C2` (sans alias).
+La contrainte ou la propriété reçoit une expression du type `<<datas>>.Longueur` (alias) ou `<<datas>>.C2` (sans alias).
 
-**Si la cellule est vide**, elle reçoit la valeur actuelle du sketch : la contrainte est créée sans rien déplacer. Pratique pour dessiner d'abord et paramétrer le tableur ensuite.
+**Si la cellule est vide** (sketch seulement), elle reçoit la valeur actuelle du sketch : la contrainte est créée sans rien déplacer. Pratique pour dessiner d'abord et paramétrer le tableur ensuite.
 
-**Un seul Ctrl+Z** annule tout ce que la macro a fait (alias, cellule, contrainte).
+**Un seul Ctrl+Z** annule ce que la macro a fait (dans un sketch : alias, cellule et contrainte ; pour une propriété : le lien).
 
 ## Ce que l'on peut sélectionner dans le sketch
 
@@ -148,13 +148,13 @@ Sortez du mode d'édition du sketch, sélectionnez l'objet dans l'arbre (Protrus
 
 Sélectionnez les cellules des noms (A1:A2), et lancez la macro sans rien sélectionner dans le sketch (ou sans sketch en édition), puis confirmez : les cellules des valeurs reçoivent les alias `Longueur` et `DiametreTrou`. Les accents et les caractères non valides sont retirés.
 
-Dans la fenêtre, *Textes pour alias automatiques dans cette cellule et en dessous* les crée à chaque liaison d'une contrainte, à partir de la cellule indiquée.
+Dans la fenêtre, *Textes pour alias automatiques dans cette cellule et en dessous* les crée à chaque liaison d'une contrainte ou d'une propriété, à partir de la cellule indiquée.
 
 ### Formule dans le texte
 
-Pour donner au sketch une valeur calculée à partir de la cellule, écrivez la formule après `=`, avec `x` pour la valeur :
+Pour donner à la contrainte ou à la propriété une valeur calculée à partir de la cellule, écrivez la formule après `=`, avec `x` pour la valeur :
 
-| Texte | Alias créé | Le sketch reçoit |
+| Texte | Alias créé | La contrainte ou la propriété reçoit |
 |---|---|---|
 | `Rayon = x*2+10` | `Rayon_f__x__mul_2_plu_10` | valeur × 2 + 10 |
 | `Entraxe = (x+1)/2` | `Entraxe_f__lp__x__plu_1_rp__div_2` | (valeur + 1) / 2 |
@@ -162,7 +162,7 @@ Pour donner au sketch une valeur calculée à partir de la cellule, écrivez la 
 
 La valeur peut s'écrire `x`, `X`, `valeur`, `value`, `wert`, ou entre `#` (`#valeur#`). Sont acceptés les nombres (point ou virgule décimale), `+ - * /` et les parenthèses ; écrivez `2*x`, pas `2x`. Sans formule valable, tout le texte donne le nom de l'alias, comme avant.
 
-Si vous changez la formule, l'alias change quand les alias sont recréés : sélectionnez la contrainte et la cellule, et relancez la macro pour appliquer la nouvelle formule.
+Si vous changez la formule, l'alias change quand les alias sont recréés. Pour appliquer la nouvelle formule, relancez la macro sur chaque contrainte ou propriété qui l'utilise : sélectionnez la contrainte (ou la propriété dans la vue des propriétés) et la cellule, et lancez la macro ; pour une propriété, choisissez *Remplacer par la cellule sélectionnée* quand la macro indique qu'elle est déjà liée.
 
 Les alias avec une formule tapée à la main (`Rayon_f__mul_2`, mots-clés `_mul_ _div_ _plu_ _les_ _lp_ _rp_ _pt_ _x_`) fonctionnent toujours.
 
