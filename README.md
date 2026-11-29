@@ -59,7 +59,7 @@ Leave the sketch edit mode, select **one object** in the tree (Pad, Pocket, Body
 | a sub-item (*Placement > Position > x*, *Placement > Angle*...) | the same: select the sub-item itself |
 | a number without a unit (*Occurrences* of a pattern...) | a number |
 | a check box (*Reversed*, *Midplane*...) | 0 for unchecked, any other number for checked. **Strongly discouraged** (see below) |
-| a list (*Type* of a Pad...) | one of the texts of the list, or its number (0 for the first one). **Strongly discouraged** (see below): the number may change with another FreeCAD version |
+| a list (*Type* of a Pad...) | one of the texts of the list, or its number (0 for the first one). The text is the internal English name, with the same upper and lower case (`Two sides`), whatever the language of FreeCAD; otherwise the macro refuses and shows the accepted texts. **Strongly discouraged** (see below): the number may change with another FreeCAD version |
 | anything else (text...) | left to FreeCAD, which refuses the link if it is not possible |
 
 Refused, with a message:
@@ -172,7 +172,7 @@ Sortez du mode d'édition du sketch, sélectionnez **un objet** dans l'arbre (Pr
 | un sous-élément (*Placement > Position > x*, *Placement > Angle*...) | idem : sélectionnez le sous-élément lui-même |
 | un nombre sans unité (*Occurrences* d'une répétition...) | un nombre |
 | une case à cocher (*Inversé*, *Symétrique au plan*...) | 0 pour décochée, tout autre nombre pour cochée. **Fortement déconseillé** (voir plus bas) |
-| une liste (*Type* d'une Protrusion...) | l'un des textes de la liste, ou son numéro (0 pour le premier). **Fortement déconseillé** (voir plus bas) : le numéro peut changer avec une autre version de FreeCAD |
+| une liste (*Type* d'une Protrusion...) | l'un des textes de la liste, ou son numéro (0 pour le premier). Le texte est le nom interne anglais, avec les mêmes majuscules et minuscules (`Two sides` et non `Deux côtés`), quelle que soit la langue de FreeCAD ; sinon la macro refuse et affiche les textes acceptés. **Fortement déconseillé** (voir plus bas) : le numéro peut changer avec une autre version de FreeCAD |
 | autre chose (texte...) | laissé à FreeCAD, qui refuse le lien s'il n'est pas possible |
 
 Refusés, avec un message :
