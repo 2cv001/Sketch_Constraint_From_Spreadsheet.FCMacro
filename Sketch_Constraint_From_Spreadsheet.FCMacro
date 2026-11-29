@@ -211,10 +211,10 @@ messages = {
         "No3DView": "Pas de vue 3D ouverte pour le document actif.",
         "NoSketchInEdit": "Aucune vue 3D n'a de sketch en mode édition pour le document actif.",
         "NoObjectSelected": "Vous n'avez pas sélectionné d'objets dans le sketch actif."
-                            + "\nCela veut il dire que vous souhaitez créer automatiquement des alias à droite des cellules sélectionnées"
-                            + "en utilisant le texte de ces cellules sélectionnées."
-                            + "\n\nA moins que vous souhaitiez modofier directement une propriété dans l'arbre. "
-                            + " \n En ce cas sortez du mode d'édition du Sketch.",
+                            + "\nCela veut-il dire que vous souhaitez créer automatiquement des alias à droite "
+                            + "des cellules sélectionnées, en utilisant le texte de ces cellules ?"
+                            + "\n\nÀ moins que vous ne souhaitiez modifier directement une propriété dans l'arbre."
+                            + "\nEn ce cas, sortez du mode d'édition du sketch.",
         "NoActiveSpreadsheet": "Aucun tableur ouvert."
                                + "\nOuvrez un tableur et sélectionnez la cellule contenant la valeur.",
         "ConstarintConflicDetected": "Détection de conflit dans les contraintes. Annulation de la création de la conrainte ?",
@@ -369,8 +369,8 @@ messages = {
         "No3DView": "No 3D view opened for the active document.",
         "NoSketchInEdit": "No 3D view has a sketch in edit mode for the active document.",
         "NoObjectSelected": "You have not selected any objects in the active sketch."
-                            + "\nDoes this mean you want to automatically create aliases to the right of the selected cells"
-                            + "using the text of these selected cells?"
+                            + "\nDoes this mean you want to automatically create aliases to the right "
+                            + "of the selected cells, using the text of these cells?"
                             + "\n\nUnless you wish to directly modify a property in the tree."
                             + "\nIn that case, exit the Sketch editing mode.",
         "NoActiveSpreadsheet": "No spreadsheet open."
@@ -2600,6 +2600,20 @@ def remove_if_conflict(mySketch, indexConstraint, confirm=None):
             mySketch.delConstraint(indexConstraint)
 
 
+# Sketch in edit mode : if elements of the sketch are selected, remove from the
+# selection every other object (spreadsheet, Origin, Pad... selected in the tree).
+# Spreadsheets are always removed (their cell is read in the spreadsheet view).
+def keepOnlyActiveSketchInSelection():
+    sketch = ActiveSketch
+    sels = Gui.Selection.getSelectionEx()
+    sketchSelected = any(s.Object == sketch and s.SubElementNames for s in sels)
+    for s in sels:
+        if s.Object == sketch:
+            continue
+        if sketchSelected or s.Object.TypeId == "Spreadsheet::Sheet":
+            Gui.Selection.removeSelection(s.DocumentName, s.ObjectName)
+
+
 ##########################################
 # Main proceddure
 ##########################################
@@ -2624,12 +2638,11 @@ def main():
 
     if addTheObjects():  # Creation of missing objects if wanted
         return
-    # A spreadsheet may still be selected (in the tree, e.g. when it was opened
-    # by a double click) : it would then come before the sketch elements in the
-    # selection and hide them. Remove it before analysing the selection.
+    # Other objects may still be selected in the tree (the spreadsheet opened by a
+    # double click, the Origin of the body, a Pad...) : they would come before the
+    # elements of the sketch in the selection and hide them. Remove them.
     if isSketchActif():
-        for sheet in getGuiObjsSelect("Spreadsheet::Sheet"):
-            Gui.Selection.removeSelection(App.ActiveDocument.Name, sheet.Name)
+        keepOnlyActiveSketchInSelection()
     # Part of setAlias : problem to create alias ?
     sels = Gui.Selection.getSelectionEx()
 
