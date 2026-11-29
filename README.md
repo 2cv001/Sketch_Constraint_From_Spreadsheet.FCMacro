@@ -121,21 +121,21 @@ Write the names in a column, and the values in the column on the right:
 | 1 | Length | 120 |
 | 2 | Hole diameter | 8 |
 
-Select the cells of the names (A1:A2), and run the macro without anything selected in the sketch (or with no sketch being edited), then confirm: the cells of the values get the aliases `Length` and `HoleDiameter`. Accents and invalid characters are removed.
+Select the cells of the names (A1:A2), and run the macro without anything selected in the sketch (or with no sketch being edited), then confirm: the cells of the values get the aliases `Length` and `HoleDiameter`. Accents and invalid characters are removed or replaced (`é` → `e`, `@` → `a`...).
 
 In the dialog box, *Texts for automatic aliases in this cell and below* creates them each time a constraint or a property is linked, starting from the given cell.
 
-### Formula in the text
+## Formula in the text
 
-To give the constraint or the property a value computed from the cell, write the formula after `=`, with `x` standing for the value:
+To give the constraint or the property a number computed from the cell, write a formula in the text, after `=`. In this formula, `x` stands for the number typed in the cell on the right of the text. For example, with 7 in the cell:
 
 | Text | Alias created | The constraint or property gets |
 |---|---|---|
-| `Radius = x*2+10` | `Radius_f__x__mul_2_plu_10` | value × 2 + 10 |
-| `Center distance = (x+1)/2` | `CenterDistance_f__lp__x__plu_1_rp__div_2` | (value + 1) / 2 |
-| `Side = x - 1,5` | `Side_f__x__les_1_pt_5` | value − 1.5 |
+| `Radius = x*2+10` | `Radius_f__x__mul_2_plu_10` | 7 × 2 + 10 = 24 |
+| `Center distance = (x+1)/2` | `CenterDistance_f__lp__x__plu_1_rp__div_2` | (7 + 1) / 2 = 4 |
+| `Side = x - 1,5` | `Side_f__x__les_1_pt_5` | 7 − 1.5 = 5.5 |
 
-The value can be written `x`, `X`, `value`, `valeur`, `wert`, or between `#` (`#value#`). Numbers (decimal point or comma), `+ - * /` and parentheses are allowed; write `2*x`, not `2x`. Without a valid formula, the whole text gives the name of the alias, as before.
+Instead of `x`, you can write `X`, or the word `value` (English), `valeur` (French) or `wert` (German), alone or between `#` as in Jeedom (`#value#`). The formula may contain numbers (decimal point or comma), `+ - * /` and parentheses; write `2*x`, not `2x`. Without a valid formula, the whole text gives the name of the alias, as before.
 
 If you change the formula, the alias changes when the aliases are created again. To apply the new formula, run the macro again on each constraint or property that uses it: select the constraint (or the property in the property view) and the cell, and run the macro; for a property, choose *Replace by the selected cell* when the macro says it is already linked.
 
@@ -266,21 +266,21 @@ Si vous lancez la macro dans un nouveau document, elle propose de créer ce qui 
 | 1 | Longueur | 120 |
 | 2 | Diamètre trou | 8 |
 
-Sélectionnez les cellules des noms (A1:A2), et lancez la macro sans rien sélectionner dans le sketch (ou sans sketch en édition), puis confirmez : les cellules des valeurs reçoivent les alias `Longueur` et `DiametreTrou`. Les accents et les caractères non valides sont retirés.
+Sélectionnez les cellules des noms (A1:A2), et lancez la macro sans rien sélectionner dans le sketch (ou sans sketch en édition), puis confirmez : les cellules des valeurs reçoivent les alias `Longueur` et `DiametreTrou`. Les accents et les caractères non valides sont retirés ou remplacés (`é` → `e`, `@` → `a`...).
 
 Dans la fenêtre, *Textes pour alias automatiques dans cette cellule et en dessous* les crée à chaque liaison d'une contrainte ou d'une propriété, à partir de la cellule indiquée.
 
-### Formule dans le texte
+## Formule dans le texte
 
-Pour donner à la contrainte ou à la propriété une valeur calculée à partir de la cellule, écrivez la formule après `=`, avec `x` pour la valeur :
+Pour donner à la contrainte ou à la propriété un nombre calculé à partir de la cellule, écrivez une formule dans le texte, après `=`. Dans cette formule, `x` représente le nombre saisi dans la cellule à droite du texte. Par exemple, avec 7 dans la cellule :
 
 | Texte | Alias créé | La contrainte ou la propriété reçoit |
 |---|---|---|
-| `Rayon = x*2+10` | `Rayon_f__x__mul_2_plu_10` | valeur × 2 + 10 |
-| `Entraxe = (x+1)/2` | `Entraxe_f__lp__x__plu_1_rp__div_2` | (valeur + 1) / 2 |
-| `Cote = x - 1,5` | `Cote_f__x__les_1_pt_5` | valeur − 1,5 |
+| `Rayon = x*2+10` | `Rayon_f__x__mul_2_plu_10` | 7 × 2 + 10 = 24 |
+| `Entraxe = (x+1)/2` | `Entraxe_f__lp__x__plu_1_rp__div_2` | (7 + 1) / 2 = 4 |
+| `Cote = x - 1,5` | `Cote_f__x__les_1_pt_5` | 7 − 1,5 = 5,5 |
 
-La valeur peut s'écrire `x`, `X`, `valeur`, `value`, `wert`, ou entre `#` (`#valeur#`). Sont acceptés les nombres (point ou virgule décimale), `+ - * /` et les parenthèses ; écrivez `2*x`, pas `2x`. Sans formule valable, tout le texte donne le nom de l'alias, comme avant.
+À la place de `x`, vous pouvez écrire `X`, ou le mot `valeur` (français), `value` (anglais) ou `wert` (allemand), seul ou entre `#` comme dans Jeedom (`#valeur#`). La formule peut contenir des nombres (point ou virgule décimale), `+ - * /` et des parenthèses ; écrivez `2*x`, pas `2x`. Sans formule valable, tout le texte donne le nom de l'alias, comme avant.
 
 Si vous changez la formule, l'alias change quand les alias sont recréés. Pour appliquer la nouvelle formule, relancez la macro sur chaque contrainte ou propriété qui l'utilise : sélectionnez la contrainte (ou la propriété dans la vue des propriétés) et la cellule, et lancez la macro ; pour une propriété, choisissez *Remplacer par la cellule sélectionnée* quand la macro indique qu'elle est déjà liée.
 
