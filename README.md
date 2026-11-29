@@ -49,7 +49,29 @@ The dialog also offers:
 
 ## Linking a property of an object
 
-Leave the sketch edit mode, select the object in the tree (Pad, Pocket, Body...), select the property in the property view (e.g. *Length*, or *Placement > Position > x*), select the cell, and run the macro. If the property is already linked, the macro offers to replace the link or to remove it.
+Leave the sketch edit mode, select **one object** in the tree (Pad, Pocket, Body, a sketch...), select the property in the property view, select the cell, and run the macro.
+
+## What you can select in the tree and the property view
+
+| Property selected | The cell must contain |
+|---|---|
+| a number with a unit (*Length* of a Pad, *Angle* of a Revolution...) | a number; if the cell has a unit, the same kind (a length for a length, an angle for an angle) |
+| a sub-item (*Placement > Position > x*, *Placement > Angle*...) | the same: select the sub-item itself |
+| a number without a unit (*Occurrences* of a pattern...) | a number |
+| a check box (*Reversed*, *Midplane*...) | 0 for unchecked, any other number for checked |
+| a list (*Type* of a Pad...) | one of the texts of the list, or its number (0 for the first one) |
+| anything else (text...) | left to FreeCAD, which refuses the link if it is not possible |
+
+Refused, with a message:
+- a greyed (read only) property;
+- a row that has sub-items (*Placement*, *Position*): select one of its sub-items (*x*, *y*, *z*...);
+- an empty cell, a text for a number, a length for an angle...
+
+**Check boxes and lists**: linking them is not recommended, and the macro asks for confirmation. Once linked, the check box or the list of the property view no longer has any effect, and does not let you remove the link: run the macro again on the property to remove it.
+
+**Already linked property**: the macro offers to replace the link by the selected cell, or to remove it. To remove a link, no spreadsheet needs to be open.
+
+**If the link makes the recompute fail**, the macro offers to go back.
 
 ## Creating the aliases automatically
 
@@ -135,7 +157,29 @@ La fenêtre propose aussi :
 
 ## Lier une propriété d'un objet
 
-Sortez du mode d'édition du sketch, sélectionnez l'objet dans l'arbre (Protrusion, Cavité, Corps...), sélectionnez la propriété dans la vue des propriétés (par ex. *Longueur*, ou *Placement > Position > x*), sélectionnez la cellule, et lancez la macro. Si la propriété est déjà liée, la macro propose de remplacer le lien ou de le supprimer.
+Sortez du mode d'édition du sketch, sélectionnez **un objet** dans l'arbre (Protrusion, Cavité, Corps, un sketch...), sélectionnez la propriété dans la vue des propriétés, sélectionnez la cellule, et lancez la macro.
+
+## Ce que l'on peut sélectionner dans l'arbre et la vue des propriétés
+
+| Propriété sélectionnée | La cellule doit contenir |
+|---|---|
+| un nombre avec unité (*Longueur* d'une Protrusion, *Angle* d'une Révolution...) | un nombre ; si la cellule a une unité, de même nature (une longueur pour une longueur, un angle pour un angle) |
+| un sous-élément (*Placement > Position > x*, *Placement > Angle*...) | idem : sélectionnez le sous-élément lui-même |
+| un nombre sans unité (*Occurrences* d'une répétition...) | un nombre |
+| une case à cocher (*Inversé*, *Symétrique au plan*...) | 0 pour décochée, tout autre nombre pour cochée |
+| une liste (*Type* d'une Protrusion...) | l'un des textes de la liste, ou son numéro (0 pour le premier) |
+| autre chose (texte...) | laissé à FreeCAD, qui refuse le lien s'il n'est pas possible |
+
+Refusés, avec un message :
+- une propriété grisée (en lecture seule) ;
+- une ligne qui a des sous-éléments (*Placement*, *Position*) : sélectionnez l'un de ses sous-éléments (*x*, *y*, *z*...) ;
+- une cellule vide, un texte pour un nombre, une longueur pour un angle...
+
+**Cases à cocher et listes** : les lier est déconseillé, et la macro demande confirmation. Une fois liée, la case à cocher ou la liste de la vue des propriétés n'a plus d'effet, et ne permet pas de supprimer le lien : relancez la macro sur la propriété pour le supprimer.
+
+**Propriété déjà liée** : la macro propose de remplacer le lien par la cellule sélectionnée, ou de le supprimer. Pour supprimer un lien, aucun tableur n'a besoin d'être ouvert.
+
+**Si le lien fait échouer le recalcul**, la macro propose de revenir en arrière.
 
 ## Créer les alias automatiquement
 
