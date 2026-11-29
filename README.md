@@ -24,7 +24,7 @@ The constraint or the property gets an expression such as `<<datas>>.Length` (al
 
 ## Try it on the example project
 
-Open [Example_Plate-EN.FCStd](exemples/Example_Plate-EN.FCStd) (folder `exemples`; French version: [Exemple_Plaque_FR.FCStd](exemples/Exemple_Plaque_FR.FCStd)): a plate with a chamfer and two holes, driven by the spreadsheet `datas`. Only the length is already linked, as an example: you make the other links yourself.
+Open [Example_Plate_EN.FCStd](exemples/Example_Plate_EN.FCStd) (folder `exemples`; French version: [Exemple_Plaque_FR.FCStd](exemples/Exemple_Plaque_FR.FCStd)): a plate with a chamfer and two holes, driven by the spreadsheet `datas`. Only the length is already linked, as an example: you make the other links yourself.
 
 To have the spreadsheet and the sketch on the screen at the same time:
 1. double-click the spreadsheet `datas` in the tree to open it;
@@ -171,7 +171,7 @@ La contrainte ou la propriété reçoit une expression du type `<<datas>>.Longue
 
 ## Essayer sur le projet d'exemple
 
-Ouvrez [Exemple_Plaque_FR.FCStd](exemples/Exemple_Plaque_FR.FCStd) (dossier `exemples` ; version anglaise : [Example_Plate-EN.FCStd](exemples/Example_Plate-EN.FCStd)) : une plaque avec un chanfrein et deux trous, pilotée par le tableur `datas`. Seule la longueur est déjà liée, à titre d'exemple : vous faites les autres liens vous-même.
+Ouvrez [Exemple_Plaque_FR.FCStd](exemples/Exemple_Plaque_FR.FCStd) (dossier `exemples` ; version anglaise : [Example_Plate_EN.FCStd](exemples/Example_Plate_EN.FCStd)) : une plaque avec un chanfrein et deux trous, pilotée par le tableur `datas`. Seule la longueur est déjà liée, à titre d'exemple : vous faites les autres liens vous-même.
 
 Pour avoir à la fois le tableur et le sketch à l'écran :
 1. double-cliquez sur le tableur `datas` dans l'arbre pour l'ouvrir ;
