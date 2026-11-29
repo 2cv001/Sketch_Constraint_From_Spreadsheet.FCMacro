@@ -58,8 +58,8 @@ Leave the sketch edit mode, select **one object** in the tree (Pad, Pocket, Body
 | a number with a unit (*Length* of a Pad, *Angle* of a Revolution...) | a number; if the cell has a unit, the same kind (a length for a length, an angle for an angle) |
 | a sub-item (*Placement > Position > x*, *Placement > Angle*...) | the same: select the sub-item itself |
 | a number without a unit (*Occurrences* of a pattern...) | a number |
-| a check box (*Reversed*, *Midplane*...) | 0 for unchecked, any other number for checked |
-| a list (*Type* of a Pad...) | one of the texts of the list, or its number (0 for the first one) |
+| a check box (*Reversed*, *Midplane*...) | 0 for unchecked, any other number for checked. **Strongly discouraged** (see below) |
+| a list (*Type* of a Pad...) | one of the texts of the list, or its number (0 for the first one). **Strongly discouraged** (see below): the number may change with another FreeCAD version |
 | anything else (text...) | left to FreeCAD, which refuses the link if it is not possible |
 
 Refused, with a message:
@@ -67,7 +67,12 @@ Refused, with a message:
 - a row that has sub-items (*Placement*, *Position*): select one of its sub-items (*x*, *y*, *z*...);
 - an empty cell, a text for a number, a length for an angle...
 
-**Check boxes and lists**: linking them is not recommended, and the macro asks for confirmation. Once linked, the check box or the list of the property view no longer has any effect, and does not let you remove the link: run the macro again on the property to remove it.
+**Check boxes and lists**: linking them is strongly discouraged, and the macro asks for confirmation:
+- once linked, the check box or the list of the property view no longer has any effect, and does not let you remove the link;
+- if the cell is cleared or moved, the property stays locked;
+- for a list, the cell gives the number of the choice (0 = first), a number that may change with another FreeCAD version.
+
+To remove the link later, run the macro again with this property selected: it offers to remove the link. Or type in the Python console the command shown by the macro (`App.getDocument(...).getObject(...).setExpression('...', None)`).
 
 **Already linked property**: the macro offers to replace the link by the selected cell, or to remove it. To remove a link, no spreadsheet needs to be open.
 
@@ -166,8 +171,8 @@ Sortez du mode d'édition du sketch, sélectionnez **un objet** dans l'arbre (Pr
 | un nombre avec unité (*Longueur* d'une Protrusion, *Angle* d'une Révolution...) | un nombre ; si la cellule a une unité, de même nature (une longueur pour une longueur, un angle pour un angle) |
 | un sous-élément (*Placement > Position > x*, *Placement > Angle*...) | idem : sélectionnez le sous-élément lui-même |
 | un nombre sans unité (*Occurrences* d'une répétition...) | un nombre |
-| une case à cocher (*Inversé*, *Symétrique au plan*...) | 0 pour décochée, tout autre nombre pour cochée |
-| une liste (*Type* d'une Protrusion...) | l'un des textes de la liste, ou son numéro (0 pour le premier) |
+| une case à cocher (*Inversé*, *Symétrique au plan*...) | 0 pour décochée, tout autre nombre pour cochée. **Fortement déconseillé** (voir plus bas) |
+| une liste (*Type* d'une Protrusion...) | l'un des textes de la liste, ou son numéro (0 pour le premier). **Fortement déconseillé** (voir plus bas) : le numéro peut changer avec une autre version de FreeCAD |
 | autre chose (texte...) | laissé à FreeCAD, qui refuse le lien s'il n'est pas possible |
 
 Refusés, avec un message :
@@ -175,7 +180,12 @@ Refusés, avec un message :
 - une ligne qui a des sous-éléments (*Placement*, *Position*) : sélectionnez l'un de ses sous-éléments (*x*, *y*, *z*...) ;
 - une cellule vide, un texte pour un nombre, une longueur pour un angle...
 
-**Cases à cocher et listes** : les lier est déconseillé, et la macro demande confirmation. Une fois liée, la case à cocher ou la liste de la vue des propriétés n'a plus d'effet, et ne permet pas de supprimer le lien : relancez la macro sur la propriété pour le supprimer.
+**Cases à cocher et listes** : les lier est fortement déconseillé, et la macro demande confirmation :
+- une fois liée, la case à cocher ou la liste de la vue des propriétés n'a plus d'effet, et ne permet pas de supprimer le lien ;
+- si la cellule est effacée ou déplacée, la propriété reste bloquée ;
+- pour une liste, la cellule donne le numéro du choix (0 = premier), numéro qui peut changer avec une autre version de FreeCAD.
+
+Pour supprimer le lien plus tard, relancez la macro avec cette propriété sélectionnée : elle propose de supprimer le lien. Ou tapez dans la console Python la commande indiquée par la macro (`App.getDocument(...).getObject(...).setExpression('...', None)`).
 
 **Propriété déjà liée** : la macro propose de remplacer le lien par la cellule sélectionnée, ou de le supprimer. Pour supprimer un lien, aucun tableur n'a besoin d'être ouvert.
 
