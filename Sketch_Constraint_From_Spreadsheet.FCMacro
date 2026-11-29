@@ -2418,7 +2418,8 @@ def apply_to_property(selected, cellExpression, cellValue, cellName):
                  or isinstance(selected.value, bool))):
         unlinkCommand = "App.getDocument('{}').getObject('{}').setExpression('{}', None)".format(
             obj.Document.Name, obj.Name, selected.path)
-        if not askYesNo(msg["PropBoolEnumWarning"].format(path=fullPath, cmd=unlinkCommand)):
+        if not askYesNo(msg["PropBoolEnumWarning"].format(path=fullPath, cmd=unlinkCommand),
+                        warning=True):
             return False
 
     # link, recompute, and offer to go back if FreeCAD detects a new error
@@ -2478,10 +2479,12 @@ def askOkCancel(message):
     ) == QtGui.QMessageBox.Ok
 
 
-def askYesNo(message, defaultYes=False):  # "No" by default
-    return QtGui.QMessageBox.question(
+def askYesNo(message, defaultYes=False, warning=False):  # "No" by default
+    # warning : the question warns against something (warning triangle instead of "?")
+    ask = QtGui.QMessageBox.warning if warning else QtGui.QMessageBox.question
+    return ask(
         None,
-        "",
+        messages[language]["Warning"] if warning else "",
         message,
         QtGui.QMessageBox.Yes | QtGui.QMessageBox.No,
         QtGui.QMessageBox.Yes if defaultYes else QtGui.QMessageBox.No,
