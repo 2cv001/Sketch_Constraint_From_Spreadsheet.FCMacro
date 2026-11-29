@@ -2207,6 +2207,12 @@ def main():
 
     if addTheObjects():  # Creation of missing objects if wanted
         return
+    # A spreadsheet may still be selected (in the tree, e.g. when it was opened
+    # by a double click) : it would then come before the sketch elements in the
+    # selection and hide them. Remove it before analysing the selection.
+    if isSketchActif():
+        for sheet in getGuiObjsSelect("Spreadsheet::Sheet"):
+            Gui.Selection.removeSelection(App.ActiveDocument.Name, sheet.Name)
     # Part of setAlias : problem to create alias ?
     sels = Gui.Selection.getSelectionEx()
 
