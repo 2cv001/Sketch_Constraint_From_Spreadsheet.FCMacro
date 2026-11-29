@@ -12,15 +12,19 @@ The macro is multilingual, currently supporting English and French. The language
 
 ## Usage
 
-1. Select what to link: elements in the sketch being edited (see the table below), or a property of an object (see *Linking a property of an object*).
+1. Select what to link: elements in the sketch being edited (see *Linking a sketch constraint*), or a property of an object (see *Linking a property of an object*).
 2. Select a cell in a spreadsheet (steps 1 and 2 in any order).
 3. Run the macro, from the spreadsheet or from the sketch. From the sketch, the cell selected in the last active spreadsheet is used (shown in the report view).
 
 The constraint or the property gets an expression such as `<<datas>>.Length` (alias) or `<<datas>>.C2` (no alias).
 
-**If the cell is empty** (sketch only), it gets the current value of the sketch: the constraint is created without moving anything. Handy to draw first and set up the spreadsheet afterwards.
+### Empty cell
 
-**One Ctrl+Z** cancels what the macro did (in a sketch: alias, cell and constraint; for a property: the link).
+If the cell is empty (sketch only), it gets the current value of the sketch: the constraint is created without moving anything. Handy to draw first and set up the spreadsheet afterwards.
+
+### Undo
+
+One Ctrl+Z cancels what the macro did (in a sketch: alias, cell and constraint; for a property: the link).
 
 ## Try it on the example project
 
@@ -33,22 +37,31 @@ To have the spreadsheet and the sketch on the screen at the same time:
 
 Column C of the spreadsheet recalls what to try. For each try: select what is written, then the value cell (column *Value*) on the left of the comment, and run the macro. The names in italics are the buttons of the macro dialog.
 
-**In sketch edit mode:**
+### In sketch edit mode
+
 - **Width**: the left line → *Constrain Vertical Dist*.
 - **Hole diameter**: the edge of a hole → *Diameter*.
 - **Distance from the edge of a circle**: the edge of a hole and the left line, cell `Hole to edge`.
 - **Angle**: the chamfer line and the horizontal axis (or the bottom line), cell `Chamfer angle`.
 - **Empty cell**: the chamfer line and the empty cell of `Chamfer length` → *Constrain Distance*: the cell gets the current length (21.21).
 
-**Without sketch edit mode** (leave the sketch, select the object in the tree, then the property in the property view):
+### Without sketch edit mode
+
+Leave the sketch, select the object in the tree, then the property in the property view.
 - **Thickness**: the Pad and its *Length*, cell `Thickness`; then look at the expression put in the property.
 - **Turn the plate**: the Sketch and *Attachment Offset > Angle*, cell `Attachment offset > Angle`: the plate turns by 45°.
 - **Move the plate**: the Sketch and *Attachment Offset > Position > x*, cell `Attachment offset > Position > x`: the plate moves by 20 mm. This cell has no alias yet: with *automatic aliases* checked (the default), the macro creates it from the text on the left.
 
-**Formulas** (in sketch edit mode):
+### Formulas
+
+In sketch edit mode.
 - **Hole spacing**: the centers of the 2 holes, cell `Hole spacing = x*2` → *Constrain Horizontal Dist*: the holes are 2 × 20 = 40 mm apart.
 
-## What you can select in the sketch
+## Linking a sketch constraint
+
+Open the sketch in edit mode, select the elements (see below), select the cell, and run the macro.
+
+### What you can select in the sketch
 
 | Selection | Constraint |
 |---|---|
@@ -62,13 +75,20 @@ Column C of the spreadsheet recalls what to try. For each try: select what is wr
 | 1 arc | dialog: radius, diameter, opening angle, or distance between its 2 ends |
 | 1 constraint | the existing constraint is linked to the cell |
 
-**Circles: the selection decides.** A circle selected by its **edge** gives a distance from its edge (to a point, a line, an axis or the edge of another circle). Select its **center** to measure from the center. If the edge crosses the other object, the macro refuses: such a distance has no meaning.
+### Circles: the selection decides
 
-**Radius or diameter**: the button chosen by Enter is *Radius* if the alias of the cell starts with `radius` or `rayon`, else *Diameter* (the tooltip of the buttons recalls it).
+A circle selected by its **edge** gives a distance from its edge (to a point, a line, an axis or the edge of another circle). Select its **center** to measure from the center. If the edge crosses the other object, the macro refuses: such a distance has no meaning.
 
-**External geometry** (from another sketch, or edges of a Pad...) can be selected: if only external objects are selected, the constraint is a reference one.
+### Radius or diameter
 
-The dialog also offers:
+The button chosen by Enter is *Radius* if the alias of the cell starts with `radius` or `rayon`, else *Diameter* (the tooltip of the buttons recalls it).
+
+### External geometry
+
+External geometry (from another sketch, or edges of a Pad...) can be selected: if only external objects are selected, the constraint is a reference one.
+
+### Options of the dialog box
+
 - **Conflict detection**: if the new constraint makes the sketch fail, the macro offers to delete it.
 - **Diameter in spreadsheet gives a radius in sketch**: the value is divided by 2 (useful for revolutions).
 - **Automatic aliases** (see below).
@@ -77,7 +97,7 @@ The dialog also offers:
 
 Leave the sketch edit mode, select **one object** in the tree (Pad, Pocket, Body, a sketch...), select the property in the property view, select the cell, and run the macro.
 
-## What you can select in the tree and the property view
+### What you can select in the tree and the property view
 
 | Property selected | The cell must contain |
 |---|---|
@@ -88,21 +108,29 @@ Leave the sketch edit mode, select **one object** in the tree (Pad, Pocket, Body
 | a list (*Type* of a Pad...) | one of the texts of the list, or its number (0 for the first one). The text is the internal English name, with the same upper and lower case (`Two sides`), whatever the language of FreeCAD; otherwise the macro refuses and shows the accepted texts. **Strongly discouraged** (see below): the number or the text may change with another FreeCAD version |
 | anything else (text...) | left to FreeCAD, which refuses the link if it is not possible |
 
-Refused, with a message:
+### Refused
+
+The macro refuses, with a message:
 - a greyed (read only) property;
 - a row that has sub-items (*Placement*, *Position*): select one of its sub-items (*x*, *y*, *z*...);
 - an empty cell, a text for a number, a length for an angle...
 
-**Check boxes and lists**: linking them is strongly discouraged, and the macro asks for confirmation:
+### Check boxes and lists
+
+Linking them is strongly discouraged, and the macro asks for confirmation:
 - once linked, the check box or the list of the property view no longer has any effect, and does not let you remove the link;
 - if the cell is cleared or moved, the property stays locked;
 - for a list, the cell gives the number of the choice (0 = first) or its text, which may change with another FreeCAD version.
 
 To remove the link later, run the macro again with this property selected: it offers to remove the link. Or type in the Python console the command shown by the macro (`App.getDocument(...).getObject(...).setExpression('...', None)`).
 
-**Already linked property**: the macro offers to replace the link by the selected cell, or to remove it. To remove a link, no spreadsheet needs to be open.
+### Already linked property
 
-**If the link makes the recompute fail**, the macro offers to go back.
+The macro offers to replace the link by the selected cell, or to remove it. To remove a link, no spreadsheet needs to be open.
+
+### If the link makes the recompute fail
+
+The macro offers to go back.
 
 ## Creating the objects automatically
 
@@ -159,15 +187,19 @@ La macro est multilingue, actuellement en anglais et en français. La langue uti
 
 ## Utilisation
 
-1. Sélectionnez ce qu'il faut lier : des éléments du sketch en cours d'édition (voir le tableau ci-dessous), ou une propriété d'un objet (voir *Lier une propriété d'un objet*).
+1. Sélectionnez ce qu'il faut lier : des éléments du sketch en cours d'édition (voir *Lier une contrainte de sketch*), ou une propriété d'un objet (voir *Lier une propriété d'un objet*).
 2. Sélectionnez une cellule dans un tableur (étapes 1 et 2 dans n'importe quel ordre).
 3. Lancez la macro, depuis le tableur ou depuis le sketch. Depuis le sketch, c'est la cellule sélectionnée dans le dernier tableur actif qui est utilisée (affichée dans la vue rapport).
 
 La contrainte ou la propriété reçoit une expression du type `<<datas>>.Longueur` (alias) ou `<<datas>>.C2` (sans alias).
 
-**Si la cellule est vide** (sketch seulement), elle reçoit la valeur actuelle du sketch : la contrainte est créée sans rien déplacer. Pratique pour dessiner d'abord et paramétrer le tableur ensuite.
+### Cellule vide
 
-**Un seul Ctrl+Z** annule ce que la macro a fait (dans un sketch : alias, cellule et contrainte ; pour une propriété : le lien).
+Si la cellule est vide (sketch seulement), elle reçoit la valeur actuelle du sketch : la contrainte est créée sans rien déplacer. Pratique pour dessiner d'abord et paramétrer le tableur ensuite.
+
+### Annuler
+
+Un seul Ctrl+Z annule ce que la macro a fait (dans un sketch : alias, cellule et contrainte ; pour une propriété : le lien).
 
 ## Essayer sur le projet d'exemple
 
@@ -180,22 +212,31 @@ Pour avoir à la fois le tableur et le sketch à l'écran :
 
 La colonne C du tableur rappelle quoi essayer. Pour chaque essai : sélectionnez ce qui est indiqué, puis la cellule de valeur (colonne *Valeur*) à gauche du commentaire, et lancez la macro. Les noms en italique sont les boutons de la fenêtre de la macro.
 
-**En mode édition du sketch :**
+### En mode édition du sketch
+
 - **Largeur** : la ligne de gauche → *Contrainte verticale*.
 - **Diamètre des trous** : le bord d'un trou → *Diamètre*.
 - **Distance depuis le bord d'un cercle** : le bord d'un trou et la ligne de gauche, cellule `Trou au bord`.
 - **Angle** : la ligne du chanfrein et l'axe horizontal (ou la ligne du bas), cellule `Angle chanfrein`.
 - **Cellule vide** : la ligne du chanfrein et la cellule vide de `Longueur chanfrein` → *Contrainte alignée* : la cellule reçoit la longueur actuelle (21,21).
 
-**Sans être en mode édition du sketch** (sortez du sketch, sélectionnez l'objet dans l'arbre, puis la propriété dans la vue des propriétés) :
+### Sans être en mode édition du sketch
+
+Sortez du sketch, sélectionnez l'objet dans l'arbre, puis la propriété dans la vue des propriétés.
 - **Épaisseur** : la Protrusion et sa *Longueur*, cellule `Épaisseur` ; regardez ensuite l'expression placée dans la propriété.
 - **Tourner la plaque** : le Sketch et *Décalage d'attachement > Angle*, cellule `Décalage d'attachement > Angle` : la plaque tourne de 45°.
 - **Déplacer la plaque** : le Sketch et *Décalage d'attachement > Position > x*, cellule `Décalage d'attachement > Position > x` : la plaque se déplace de 20 mm. Cette cellule n'a pas encore d'alias : avec les *alias automatiques* cochés (par défaut), la macro le crée à partir du texte de gauche.
 
-**Formules** (en mode édition du sketch) :
+### Formules
+
+En mode édition du sketch.
 - **Entraxe des trous** : les centres des 2 trous, cellule `Entraxe trous = x*2` → *Contrainte horizontale* : les trous sont à 2 × 20 = 40 mm.
 
-## Ce que l'on peut sélectionner dans le sketch
+## Lier une contrainte de sketch
+
+Ouvrez le sketch en mode édition, sélectionnez les éléments (voir ci-dessous), sélectionnez la cellule, et lancez la macro.
+
+### Ce que l'on peut sélectionner dans le sketch
 
 | Sélection | Contrainte |
 |---|---|
@@ -209,13 +250,20 @@ La colonne C du tableur rappelle quoi essayer. Pour chaque essai : sélectionnez
 | 1 arc | fenêtre : rayon, diamètre, angle d'ouverture, ou distance entre ses 2 extrémités |
 | 1 contrainte | la contrainte existante est liée à la cellule |
 
-**Cercles : c'est la sélection qui décide.** Un cercle sélectionné par son **bord** donne une distance depuis son bord (à un point, une ligne, un axe ou au bord d'un autre cercle). Sélectionnez son **centre** pour mesurer depuis le centre. Si le bord coupe l'autre objet, la macro refuse : une telle distance n'a pas de sens.
+### Cercles : c'est la sélection qui décide
 
-**Rayon ou diamètre** : le bouton choisi par Entrée est *Rayon* si l'alias de la cellule commence par `rayon` ou `radius`, sinon *Diamètre* (l'infobulle des boutons le rappelle).
+Un cercle sélectionné par son **bord** donne une distance depuis son bord (à un point, une ligne, un axe ou au bord d'un autre cercle). Sélectionnez son **centre** pour mesurer depuis le centre. Si le bord coupe l'autre objet, la macro refuse : une telle distance n'a pas de sens.
 
-**Les géométries externes** (d'un autre sketch, ou arêtes d'une Protrusion...) peuvent être sélectionnées : si seuls des objets externes sont sélectionnés, la contrainte est une contrainte de référence.
+### Rayon ou diamètre
 
-La fenêtre propose aussi :
+Le bouton choisi par Entrée est *Rayon* si l'alias de la cellule commence par `rayon` ou `radius`, sinon *Diamètre* (l'infobulle des boutons le rappelle).
+
+### Géométries externes
+
+Les géométries externes (d'un autre sketch, ou arêtes d'une Protrusion...) peuvent être sélectionnées : si seuls des objets externes sont sélectionnés, la contrainte est une contrainte de référence.
+
+### Options de la fenêtre
+
 - **Détection des conflits** : si la nouvelle contrainte met le sketch en échec, la macro propose de la supprimer.
 - **Diamètre dans le tableur donne un rayon dans le sketch** : la valeur est divisée par 2 (utile pour les révolutions).
 - **Alias automatiques** (voir plus bas).
@@ -224,7 +272,7 @@ La fenêtre propose aussi :
 
 Sortez du mode d'édition du sketch, sélectionnez **un objet** dans l'arbre (Protrusion, Cavité, Corps, un sketch...), sélectionnez la propriété dans la vue des propriétés, sélectionnez la cellule, et lancez la macro.
 
-## Ce que l'on peut sélectionner dans l'arbre et la vue des propriétés
+### Ce que l'on peut sélectionner dans l'arbre et la vue des propriétés
 
 | Propriété sélectionnée | La cellule doit contenir |
 |---|---|
@@ -235,21 +283,29 @@ Sortez du mode d'édition du sketch, sélectionnez **un objet** dans l'arbre (Pr
 | une liste (*Type* d'une Protrusion...) | l'un des textes de la liste, ou son numéro (0 pour le premier). Le texte est le nom interne anglais, avec les mêmes majuscules et minuscules (`Two sides` et non `Deux côtés`), quelle que soit la langue de FreeCAD ; sinon la macro refuse et affiche les textes acceptés. **Fortement déconseillé** (voir plus bas) : le numéro ou le texte peut changer avec une autre version de FreeCAD |
 | autre chose (texte...) | laissé à FreeCAD, qui refuse le lien s'il n'est pas possible |
 
-Refusés, avec un message :
+### Refusés
+
+La macro refuse, avec un message :
 - une propriété grisée (en lecture seule) ;
 - une ligne qui a des sous-éléments (*Placement*, *Position*) : sélectionnez l'un de ses sous-éléments (*x*, *y*, *z*...) ;
 - une cellule vide, un texte pour un nombre, une longueur pour un angle...
 
-**Cases à cocher et listes** : les lier est fortement déconseillé, et la macro demande confirmation :
+### Cases à cocher et listes
+
+Les lier est fortement déconseillé, et la macro demande confirmation :
 - une fois liée, la case à cocher ou la liste de la vue des propriétés n'a plus d'effet, et ne permet pas de supprimer le lien ;
 - si la cellule est effacée ou déplacée, la propriété reste bloquée ;
 - pour une liste, la cellule donne le numéro du choix (0 = premier) ou son texte, qui peuvent changer avec une autre version de FreeCAD.
 
 Pour supprimer le lien plus tard, relancez la macro avec cette propriété sélectionnée : elle propose de supprimer le lien. Ou tapez dans la console Python la commande indiquée par la macro (`App.getDocument(...).getObject(...).setExpression('...', None)`).
 
-**Propriété déjà liée** : la macro propose de remplacer le lien par la cellule sélectionnée, ou de le supprimer. Pour supprimer un lien, aucun tableur n'a besoin d'être ouvert.
+### Propriété déjà liée
 
-**Si le lien fait échouer le recalcul**, la macro propose de revenir en arrière.
+La macro propose de remplacer le lien par la cellule sélectionnée, ou de le supprimer. Pour supprimer un lien, aucun tableur n'a besoin d'être ouvert.
+
+### Si le lien fait échouer le recalcul
+
+La macro propose de revenir en arrière.
 
 ## Créer les objets automatiquement
 
