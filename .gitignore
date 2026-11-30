@@ -1,2 +1,16 @@
 # FreeCAD backup files
 *.FCBak
+*.FCStd1
+
+# Editor (PyCharm / IntelliJ)
+.idea/
+
+# Backup files
+*.bak
+
+# Settings saved by the macro
+*.ini
+
+# Python
+__pycache__/
+*.pyc
