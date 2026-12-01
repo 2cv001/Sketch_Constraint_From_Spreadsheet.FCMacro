@@ -138,7 +138,7 @@ The macro offers to go back.
 
 ### No property selected (object clicked in the 3D view...)
 
-Outside sketch edit mode, if no property is selected in the property view (for example you clicked a face of the object in the 3D view, then the cell), the macro proposes the main properties of the object, the main one first: *Length* for a Pad or a Pocket, *Angle* for a Revolution, *Diameter* for a Hole, *Radius* for a Fillet, *String* for a ShapeString, the offset of the plane for a sketch or a datum plane... Press Enter to link the main one, or choose another one.
+Outside sketch edit mode, if no property is selected in the property view (for example you clicked a face of the object, or the whole object, in the 3D view, then the cell), the macro proposes the main properties of the object, the main one first: *Length* for a Pad or a Pocket, *Angle* for a Revolution, *Diameter* for a Hole, *Radius* for a Fillet, *String* for a ShapeString, the offset of the plane for a sketch or a datum plane... Press Enter to link the main one, or choose another one.
 - Read only or hidden properties are not proposed (ex *Length2* of a Pad of type *Length*).
 - Properties that do not suit the cell (a text for a length...) are greyed; hover over them to know why.
 - Only one property left (ex *Radius* of a Fillet): it is linked without a dialog box.
@@ -327,7 +327,7 @@ La macro propose de revenir en arrière.
 
 ### Aucune propriété sélectionnée (objet cliqué dans la vue 3D...)
 
-Hors mode édition d'un sketch, si aucune propriété n'est sélectionnée dans la vue des propriétés (par exemple vous avez cliqué une face de l'objet dans la vue 3D, puis la cellule), la macro propose les propriétés principales de l'objet, la principale en premier : *Longueur* pour une Protrusion ou une Cavité, *Angle* pour une Révolution, *Diamètre* pour un Perçage, *Rayon* pour un Congé, *String* pour une Forme de texte, le décalage du plan pour un sketch ou un plan de référence... Appuyez sur Entrée pour lier la principale, ou choisissez-en une autre.
+Hors mode édition d'un sketch, si aucune propriété n'est sélectionnée dans la vue des propriétés (par exemple vous avez cliqué une face de l'objet, ou l'objet entier, dans la vue 3D, puis la cellule), la macro propose les propriétés principales de l'objet, la principale en premier : *Longueur* pour une Protrusion ou une Cavité, *Angle* pour une Révolution, *Diamètre* pour un Perçage, *Rayon* pour un Congé, *String* pour une Forme de texte, le décalage du plan pour un sketch ou un plan de référence... Appuyez sur Entrée pour lier la principale, ou choisissez-en une autre.
 - Les propriétés en lecture seule ou masquées ne sont pas proposées (ex *Length2* d'une Protrusion de type *Dimension*).
 - Les propriétés qui ne conviennent pas à la cellule (un texte pour une longueur...) sont grisées ; survolez-les pour savoir pourquoi.
 - Une seule propriété possible (ex *Rayon* d'un Congé) : elle est liée sans boîte de dialogue.
