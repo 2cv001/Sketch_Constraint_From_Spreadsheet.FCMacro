@@ -50,6 +50,9 @@ Column C of the spreadsheet recalls what to try. For each try: select what is wr
 Leave the sketch, select the object in the tree, then the property in the property view.
 - **Thickness**: the Pad and its *Length*, cell `Thickness`; then look at the expression put in the property.
 - **Turn the plate**: the Sketch and *Attachment Offset > Angle*, cell `Attachment offset > Angle`: the plate turns by 45°.
+- **Without choosing the property**: click a face of the plate in the 3D view, then the cell `Thickness`: the macro proposes the main properties of the Pad, *Length* preselected: press Enter.
+
+To test the macro on many kinds of objects (PartDesign, Part, Draft, sketches attached or not), open [TestObjects.FCStd](exemples/TestObjects.FCStd): its spreadsheet `datas` has a length, an angle, a number without unit, a text, a boolean and an empty cell.
 - **Move the plate**: the Sketch and *Attachment Offset > Position > x*, cell `Attachment offset > Position > x`: the plate moves by 20 mm. This cell has no alias yet: with *automatic aliases* checked (the default), the macro creates it from the text on the left.
 
 ### Formulas
@@ -236,6 +239,9 @@ La colonne C du tableur rappelle quoi essayer. Pour chaque essai : sélectionnez
 Sortez du sketch, sélectionnez l'objet dans l'arbre, puis la propriété dans la vue des propriétés.
 - **Épaisseur** : la Protrusion et sa *Longueur*, cellule `Épaisseur` ; regardez ensuite l'expression placée dans la propriété.
 - **Tourner la plaque** : le Sketch et *Décalage d'attachement > Angle*, cellule `Décalage d'attachement > Angle` : la plaque tourne de 45°.
+- **Sans choisir la propriété** : cliquez une face de la plaque dans la vue 3D, puis la cellule `Épaisseur` : la macro propose les propriétés principales de la Protrusion, *Longueur* présélectionnée : appuyez sur Entrée.
+
+Pour tester la macro sur de nombreux types d'objets (PartDesign, Part, Draft, sketchs attachés ou non), ouvrez [TestObjects.FCStd](exemples/TestObjects.FCStd) : son tableur `datas` contient une longueur, un angle, un nombre sans unité, un texte, un booléen et une cellule vide.
 - **Déplacer la plaque** : le Sketch et *Décalage d'attachement > Position > x*, cellule `Décalage d'attachement > Position > x` : la plaque se déplace de 20 mm. Cette cellule n'a pas encore d'alias : avec les *alias automatiques* cochés (par défaut), la macro le crée à partir du texte de gauche.
 
 ### Formules
