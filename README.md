@@ -97,6 +97,16 @@ External geometry (from another sketch, or edges of a Pad...) can be selected: i
 
 Select **one object** in the tree (Pad, Pocket, Body, a sketch...), select the property in the property view, select the cell, and run the macro. This also works while a sketch is in edit mode, as long as nothing is selected in the sketch.
 
+### No property selected (object clicked in the 3D view...)
+
+Outside sketch edit mode, if no property is selected in the property view (for example you clicked a face of the object in the 3D view, then the cell), the macro proposes the main properties of the object, the main one first: *Length* for a Pad or a Pocket, *Angle* for a Revolution, *Diameter* for a Hole, *Radius* for a Fillet, *String* for a ShapeString, the offset of the plane for a sketch or a datum plane... Press Enter to link the main one, or choose another one.
+- Read only or hidden properties are not proposed (ex *Length2* of a Pad of type *Length*).
+- Properties that do not suit the cell (a text for a length...) are greyed; hover over them to know why.
+- Only one property left (ex *Radius* of a Fillet): it is linked without a dialog box.
+- An object the macro does not know: all its editable properties are proposed, by group.
+- In a Body, a click in the 3D view selects the visible feature (the *Tip*), not always the one that made the face: the macro then proposes the main properties of all the features of the Body, from the last one to the first one (*Draft*, *Thickness*, then *AdditiveBox*...), each under its name. To link one feature only, click it in the tree.
+- Object clicked in the 3D view **and** a property selected in the property view: the macro asks which one to link, the property of the property view first and preselected (Enter keeps it). With the object clicked in the tree, the property of the property view is linked directly.
+
 ### What you can select in the tree and the property view
 
 | Property selected | The cell must contain |
@@ -106,7 +116,8 @@ Select **one object** in the tree (Pad, Pocket, Body, a sketch...), select the p
 | a number without a unit (*Occurrences* of a pattern...) | a number |
 | a check box (*Reversed*, *Midplane*...) | 0 for unchecked, any other number for checked. **Strongly discouraged** (see below) |
 | a list (*Type* of a Pad...) | one of the texts of the list, or its number (0 for the first one). The text is the internal English name, with the same upper and lower case (`Two sides`), whatever the language of FreeCAD; otherwise the macro refuses and shows the accepted texts. **Strongly discouraged** (see below): the number or the text may change with another FreeCAD version |
-| anything else (text...) | left to FreeCAD, which refuses the link if it is not possible |
+| a text (*String* of a ShapeString, *Text* of a Draft text...) | anything: the expression is `str(<<datas>>.alias)`, so a number cell gives its text (`25.0 mm`, `5`) |
+| anything else | left to FreeCAD, which refuses the link if it is not possible |
 
 ### Refused
 
@@ -272,6 +283,16 @@ Les géométries externes (d'un autre sketch, ou arêtes d'une Protrusion...) pe
 
 Sélectionnez **un objet** dans l'arbre (Protrusion, Cavité, Corps, un sketch...), sélectionnez la propriété dans la vue des propriétés, sélectionnez la cellule, et lancez la macro. Cela marche aussi quand un sketch est en mode édition, à condition que rien ne soit sélectionné dans le sketch.
 
+### Aucune propriété sélectionnée (objet cliqué dans la vue 3D...)
+
+Hors mode édition d'un sketch, si aucune propriété n'est sélectionnée dans la vue des propriétés (par exemple vous avez cliqué une face de l'objet dans la vue 3D, puis la cellule), la macro propose les propriétés principales de l'objet, la principale en premier : *Longueur* pour une Protrusion ou une Cavité, *Angle* pour une Révolution, *Diamètre* pour un Perçage, *Rayon* pour un Congé, *String* pour une Forme de texte, le décalage du plan pour un sketch ou un plan de référence... Appuyez sur Entrée pour lier la principale, ou choisissez-en une autre.
+- Les propriétés en lecture seule ou masquées ne sont pas proposées (ex *Length2* d'une Protrusion de type *Dimension*).
+- Les propriétés qui ne conviennent pas à la cellule (un texte pour une longueur...) sont grisées ; survolez-les pour savoir pourquoi.
+- Une seule propriété possible (ex *Rayon* d'un Congé) : elle est liée sans boîte de dialogue.
+- Un objet que la macro ne connaît pas : toutes ses propriétés modifiables sont proposées, par groupe.
+- Dans un Corps, un clic dans la vue 3D sélectionne la fonction visible (la *Tip*), pas toujours celle qui a créé la face : la macro propose alors les propriétés principales de toutes les fonctions du Corps, de la dernière à la première (*Dépouille*, *Épaisseur*, puis *Cube additif*...), chacune sous son nom. Pour ne proposer qu'une fonction, cliquez-la dans l'arbre.
+- Objet cliqué dans la vue 3D **et** propriété sélectionnée dans la vue des propriétés : la macro demande laquelle lier, la propriété de la vue des propriétés en premier et présélectionnée (Entrée la garde). Avec l'objet cliqué dans l'arbre, la propriété de la vue des propriétés est liée directement.
+
 ### Ce que l'on peut sélectionner dans l'arbre et la vue des propriétés
 
 | Propriété sélectionnée | La cellule doit contenir |
@@ -281,7 +302,8 @@ Sélectionnez **un objet** dans l'arbre (Protrusion, Cavité, Corps, un sketch..
 | un nombre sans unité (*Occurrences* d'une répétition...) | un nombre |
 | une case à cocher (*Inversé*, *Symétrique au plan*...) | 0 pour décochée, tout autre nombre pour cochée. **Fortement déconseillé** (voir plus bas) |
 | une liste (*Type* d'une Protrusion...) | l'un des textes de la liste, ou son numéro (0 pour le premier). Le texte est le nom interne anglais, avec les mêmes majuscules et minuscules (`Two sides` et non `Deux côtés`), quelle que soit la langue de FreeCAD ; sinon la macro refuse et affiche les textes acceptés. **Fortement déconseillé** (voir plus bas) : le numéro ou le texte peut changer avec une autre version de FreeCAD |
-| autre chose (texte...) | laissé à FreeCAD, qui refuse le lien s'il n'est pas possible |
+| un texte (*String* d'une Forme de texte, *Text* d'un texte Draft...) | n'importe quoi : l'expression est `str(<<datas>>.alias)`, une cellule numérique donne donc son texte (`25.0 mm`, `5`) |
+| autre chose | laissé à FreeCAD, qui refuse le lien s'il n'est pas possible |
 
 ### Refusés
 

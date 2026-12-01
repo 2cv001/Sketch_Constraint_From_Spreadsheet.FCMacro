@@ -26,6 +26,8 @@
 # == Select the object in the tree, the property in the property view,    ==
 # == a cell, and run the macro. In sketch edit mode, nothing must be      ==
 # == selected in the sketch.                                              ==
+# == No property selected (ex object clicked in the 3D view): the macro   ==
+# == proposes the main ones (Length for a Pad...), or all of them.        ==
 # ==                                                                      ==
 # == ALIASES: with nothing selected in the sketch, the macro creates the  ==
 # == aliases on the right of the selected cells, from their texts.        ==
@@ -41,7 +43,7 @@ __Name__ = "Sketch Constraint From Spreadsheet"
 __Comment__ = "Macro Sketch Constraint From Spreadsheet: Quickly link a sketch constraint (distance, angle, radius...) or an object property to a spreadsheet cell, using its alias or address. The macro can also create aliases automatically, with a formula if needed."  # noqa: E501
 __Author__ = "2cv001"
 __Title__ = "Macro Sketch Constraint From Spreadsheet"
-__Date__ = "2026/11/29 22:56"  # YYYY/MM/DD
+__Date__ = "2026/12/01 10:21"  # YYYY/MM/DD
 __Version__ = __Date__
 __Icon__ = "https://raw.githubusercontent.com/2cv001/Sketch_Constraint_From_Spreadsheet.FCMacro/main/Sketch_Constraint_From_Spreadsheet.png"
 # __Icon__ = "https://wiki.freecad.org/images/6/60/Sketch_Constraint_From_Spreadsheet.png"
@@ -64,6 +66,7 @@ except ImportError:  # Qt5 : no QRegularExpressionValidator
 from datetime import datetime
 from collections import namedtuple
 import configparser
+import html
 import os
 import FreeCAD as App
 import Sketcher
@@ -252,9 +255,23 @@ messages = {
                                               + "\nmais que le sketch nécessite une contrainte sur le rayon. Utile notamment pour les fonctions de révolution.",
         "getConstraintTypeRadioRadius": "Oui (/ 2)",
         "getConstraintTypeRadioDiameter": "Non (inchangé)",
-        "PropNoneSelected": "Aucune propriété de {obj} n'est sélectionnée dans la fenêtre des propriétés."
-                            + "\n\nCliquez sur la propriété à lier (ex : Length, ou Placement > Position > x), "
-                            + "puis relancez la macro.",
+        "PropNoneLinkable": "{obj} n'a aucune propriété modifiable pouvant être liée à une cellule."
+                            + "\n\nPour une valeur d'une propriété composée (ex : Placement > Position > x), "
+                            + "cliquez-la dans la vue des propriétés, puis relancez la macro.",
+        "PropChoiceTitle": "Propriété à lier",
+        "PropChoiceText": "Propriété de {obj} à lier :",
+        "PropChoiceBody": "Vous avez cliqué {body} dans la vue 3D : propriétés de ses fonctions,"
+                          + "\nde la dernière à la première. Propriété à lier :",
+        "PropChoiceBoth": "Une propriété (vue des propriétés) et un objet (vue 3D) sont sélectionnés.",
+        "PropChoiceBothChoice": "Choix de l'élément à prendre en compte :",
+        "PropChoiceSectionProperties": "Propriétés :",
+        "PropChoiceSectionObjects": "Objets :",
+        "PropChoiceGeneric": "\n\n{obj} n'a pas de propriété principale connue de la macro :"
+                             + "\ntoutes ses propriétés modifiables sont proposées."
+                             + "\n(pour une valeur d'une propriété composée, ex : Placement > Position > x,"
+                             + "\ncliquez-la dans la vue des propriétés)",
+        "PropChoiceCell": "Cellule sélectionnée :",
+        "PropChoiceLinked": "   (liée : {expr})",
         "PropHasSubItems": "{path} contient plusieurs valeurs."
                            + "\n\nDépliez-la et sélectionnez une seule valeur (ex : x, y ou z).",
         "PropNotEditable": "{path} n'est pas modifiable dans ce contexte (propriété grisée)."
@@ -413,9 +430,23 @@ messages = {
                                               + "\nradius constraint—particularly relevant for revolved geometries.",
         "getConstraintTypeRadioRadius": "Yes (/ 2)",
         "getConstraintTypeRadioDiameter": "No (unchanged)",
-        "PropNoneSelected": "No property of {obj} is selected in the property view."
-                            + "\n\nClick the property to link (ex: Length, or Placement > Position > x), "
-                            + "then run the macro again.",
+        "PropNoneLinkable": "{obj} has no editable property that can be linked to a cell."
+                            + "\n\nFor a value of a compound property (ex: Placement > Position > x), "
+                            + "click it in the property view, then run the macro again.",
+        "PropChoiceTitle": "Property to link",
+        "PropChoiceText": "Property of {obj} to link:",
+        "PropChoiceBody": "You clicked {body} in the 3D view: properties of its features,"
+                          + "\nfrom the last one to the first one. Property to link:",
+        "PropChoiceBoth": "A property (property view) and an object (3D view) are selected.",
+        "PropChoiceBothChoice": "Choose the element to use:",
+        "PropChoiceSectionProperties": "Properties:",
+        "PropChoiceSectionObjects": "Objects:",
+        "PropChoiceGeneric": "\n\n{obj} has no main property known by the macro:"
+                             + "\nall its editable properties are proposed."
+                             + "\n(for a value of a compound property, ex: Placement > Position > x,"
+                             + "\nclick it in the property view)",
+        "PropChoiceCell": "Selected cell:",
+        "PropChoiceLinked": "   (linked: {expr})",
         "PropHasSubItems": "{path} contains several values."
                            + "\n\nExpand it and select a single value (ex: x, y or z).",
         "PropNotEditable": "{path} is not editable in this context (greyed property)."
@@ -693,6 +724,347 @@ def selectedPropertyInPropertyView(obj=None):
         editable=bool(flags & QtCore.Qt.ItemIsEditable) and bool(flags & QtCore.Qt.ItemIsEnabled),
         hasSubItems=tree.model().rowCount(clicked) > 0,
     )
+
+
+# ===============================================================================
+# Object selected (in the 3D view or in the tree) but no property selected in the
+# property view : the macro proposes the main properties of the object.
+# MAIN_PROPERTIES : key = TypeId, or Proxy.Type for the Python objects (Draft)
+#                   value = short list of property paths, the main one first
+# - properties missing in the FreeCAD version, read only or hidden (ex Length2 of a
+#   Pad of type 'Length', Placement of an attached sketch) are not proposed
+# - one property left : it is linked without dialog box
+# - object not in the table, or no property left : all the editable properties
+#   that can be linked (number, boolean, text, enumeration) are proposed
+# ===============================================================================
+_OFFSET_THEN_PLACEMENT = [  # attached : AttachmentOffset, else Placement (the other one is read only)
+    "AttachmentOffset.Base.z", "AttachmentOffset.Base.x", "AttachmentOffset.Base.y",
+    "Placement.Base.z", "Placement.Base.x", "Placement.Base.y",
+]
+MAIN_PROPERTIES = {
+    # PartDesign
+    "PartDesign::Pad": ["Length", "Length2", "Offset", "TaperAngle", "TaperAngle2"],
+    "PartDesign::Pocket": ["Length", "Length2", "Offset", "TaperAngle", "TaperAngle2"],
+    "PartDesign::Revolution": ["Angle", "Angle2"],
+    "PartDesign::Groove": ["Angle", "Angle2"],
+    "PartDesign::Hole": ["Diameter", "Depth", "DrillPointAngle"],
+    "PartDesign::Fillet": ["Radius"],
+    "PartDesign::Chamfer": ["Size", "Size2", "Angle"],
+    "PartDesign::Thickness": ["Value"],
+    "PartDesign::Draft": ["Angle"],
+    "PartDesign::LinearPattern": ["Occurrences", "Length", "Offset"],
+    "PartDesign::PolarPattern": ["Occurrences", "Angle", "Offset"],
+    "PartDesign::Plane": _OFFSET_THEN_PLACEMENT,
+    "PartDesign::Line": _OFFSET_THEN_PLACEMENT,
+    "PartDesign::Point": _OFFSET_THEN_PLACEMENT,
+    "PartDesign::CoordinateSystem": _OFFSET_THEN_PLACEMENT,
+    # Sketch clicked in the 3D view, not in edit mode : position of its plane
+    "Sketcher::SketchObject": _OFFSET_THEN_PLACEMENT,
+    # Part
+    "Part::Box": ["Length", "Width", "Height"],
+    "Part::Cylinder": ["Radius", "Height", "Angle"],
+    "Part::Sphere": ["Radius"],
+    "Part::Cone": ["Height", "Radius1", "Radius2"],
+    "Part::Torus": ["Radius1", "Radius2"],
+    "Part::Ellipsoid": ["Radius1", "Radius2", "Radius3"],
+    "Part::Prism": ["Circumradius", "Height", "Polygon"],
+    "Part::RegularPolygon": ["Circumradius", "Polygon"],
+    "Part::Circle": ["Radius"],
+    "Part::Plane": ["Length", "Width"],
+    "Part::Helix": ["Pitch", "Height"],
+    "Part::Extrusion": ["LengthFwd", "LengthRev", "TaperAngle"],
+    "Part::Revolution": ["Angle"],
+    "Part::Offset": ["Value"],
+    "Part::Offset2D": ["Value"],
+    "Part::Thickness": ["Value"],
+    # Draft (Proxy.Type)
+    "Rectangle": ["Length", "Height", "FilletRadius"],
+    "Circle": ["Radius"],
+    "Polygon": ["Radius", "FacesNumber", "FilletRadius"],
+    "Ellipse": ["MajorRadius", "MinorRadius"],
+    "ShapeString": ["String", "Size"],
+    "Text": ["Text"],
+    # the properties of the other kinds of array are hidden
+    "Array": ["NumberX", "NumberY", "NumberZ", "NumberPolar", "Angle",
+              "NumberCircles", "RadialDistance", "TangentialDistance"],
+    "PathArray": ["Count"],
+}
+# PartDesign primitives : additive and subtractive have the same properties
+for _shape, _paths in {
+    "Box": ["Length", "Width", "Height"],
+    "Cylinder": ["Radius", "Height", "Angle"],
+    "Sphere": ["Radius"],
+    "Cone": ["Height", "Radius1", "Radius2"],
+    "Ellipsoid": ["Radius1", "Radius2", "Radius3"],
+    "Torus": ["Radius1", "Radius2"],
+    "Prism": ["Circumradius", "Height", "Polygon"],
+    "Helix": ["Pitch", "Height", "Turns", "Angle"],
+}.items():
+    MAIN_PROPERTIES["PartDesign::Additive" + _shape] = _paths
+    MAIN_PROPERTIES["PartDesign::Subtractive" + _shape] = _paths
+
+# never proposed in the list of all the properties
+PROPERTIES_NEVER_PROPOSED = {"Label", "Label2", "Visibility"}
+
+
+def mainPropertiesOf(obj):  # short list of MAIN_PROPERTIES, or None if the object is not in it
+    proxyType = getattr(getattr(obj, "Proxy", None), "Type", None)
+    if isinstance(proxyType, str) and proxyType in MAIN_PROPERTIES:
+        return MAIN_PROPERTIES[proxyType]
+    return MAIN_PROPERTIES.get(obj.TypeId)
+
+
+def propertyIsEditable(obj, name):  # not read only, not hidden
+    status = set()
+    for getStatus in (obj.getPropertyStatus, obj.getEditorMode):
+        try:
+            status.update(str(s) for s in getStatus(name))
+        except Exception:  # on purpose : old FreeCAD without getPropertyStatus
+            pass
+    return not status & {"ReadOnly", "Hidden", "Immutable"}
+
+
+# SelectedProperty for a path of obj (ex 'Length', 'AttachmentOffset.Base.z'),
+# or None if the path does not exist or is not editable
+def propertyFromPath(obj, path):
+    name = path.split(".")[0]
+    if name not in obj.PropertiesList or not propertyIsEditable(obj, name):
+        return None
+    try:
+        value = getPropertyValue(obj, path)
+    except Exception:  # on purpose : AttributeError, IndexError...
+        return None
+    return SelectedProperty(obj=obj, path=path, name=name, typeId=obj.getTypeIdOfProperty(name),
+                            value=value, editable=True, hasSubItems=False)
+
+
+# All the editable properties of obj that can be linked to a cell (number, boolean,
+# text, enumeration), sorted by group as in the property view
+def linkableProperties(obj):
+    result = []
+    for name in obj.PropertiesList:
+        if name in PROPERTIES_NEVER_PROPOSED:
+            continue
+        selected = propertyFromPath(obj, name)
+        if selected is None:
+            continue
+        value = selected.value
+        if (selected.typeId.startswith("App::PropertyEnumeration")
+                or isinstance(value, (bool, int, float, str)) or hasattr(value, "Unit")):
+            result.append(selected)
+    return sorted(result, key=lambda p: (obj.getGroupOfProperty(p.name), p.name))
+
+
+# Cell selected in the spreadsheet view : (value, 'datas.C2'), or (None, None) without spreadsheet
+def selectedCellOf(sheetView):
+    if sheetView is None:
+        return None, None
+    sheet = sheetView.getSheet()
+    cellCode = sheetView.currentIndex()
+    try:
+        value = sheet.get(cellCode)
+    except Exception:  # on purpose : empty cell or cell error, depending on the FreeCAD version
+        value = None
+    return value, sheet.Label + "." + cellCode
+
+
+# ===============================================================================
+# Dialog box : one radio button per proposed property
+# - a property not suited to the cell is greyed, the reason in its tooltip
+#   (except an already linked one : the macro must still offer to remove its link)
+# - the first property not greyed is preselected (Enter validates it)
+# ===============================================================================
+class PropertyChoiceDialog(QtGui.QDialog):
+    # body : Body clicked in the 3D view, whose features are all proposed (title per feature)
+    # firstIsSelected : the first candidate is the property selected in the property view
+    def __init__(self, obj, candidates, allProperties, cellValue, cellName, body=None,
+                 firstIsSelected=False):
+        super().__init__(Gui.getMainWindow())
+        msg = messages[language]
+        self.candidates = candidates
+        self.setWindowTitle(msg["PropChoiceTitle"])
+        layout = QtGui.QVBoxLayout(self)
+
+        if firstIsSelected:
+            text = msg["PropChoiceBoth"].format(obj=obj.Label)
+        elif body is not None:
+            text = msg["PropChoiceBody"].format(body=body.Label)
+        else:
+            text = msg["PropChoiceText"].format(obj=obj.Label)
+        if allProperties:
+            text += msg["PropChoiceGeneric"].format(obj=obj.Label)
+        # rich text : the titles in bold, the texts escaped
+        def toHtml(plain):
+            return html.escape(plain).replace("\n", "<br>")
+
+        text = toHtml(text)
+        if cellName is not None:  # the selected cell first, its value on the next line
+            cellText = "{} = {}".format(cellName, getattr(cellValue, "UserString", cellValue))
+            text = ("<b>" + toHtml(msg["PropChoiceCell"]) + "</b><br>" + toHtml(cellText)
+                    + "<br><br>" + text)
+        if firstIsSelected:
+            text += "<br><br><b>" + toHtml(msg["PropChoiceBothChoice"]) + "</b>"
+        label = QtGui.QLabel(text)
+        label.setTextFormat(QtCore.Qt.RichText)
+        layout.addWidget(label)
+
+        buttonsWidget = QtGui.QWidget()
+        buttonsLayout = QtGui.QVBoxLayout(buttonsWidget)
+
+        def addIndented(widget, indent):
+            row = QtGui.QHBoxLayout()
+            row.addSpacing(indent)
+            row.addWidget(widget)
+            row.addStretch()
+            buttonsLayout.addLayout(row)
+
+        self.buttonGroup = QtGui.QButtonGroup(self)
+        preselected = None
+        lastSection = lastGroup = None
+        for i, candidate in enumerate(candidates):
+            # firstIsSelected : section 'Properties' (the one of the property view),
+            # then section 'Objects', object by object
+            section = None
+            if firstIsSelected:
+                section = msg["PropChoiceSectionProperties" if i == 0 else "PropChoiceSectionObjects"]
+            if firstIsSelected and i == 0:
+                group = None
+            elif body is not None or firstIsSelected:  # title : the object (feature)
+                group = candidate.obj.Label
+            elif allProperties:  # title : the group, as in the property view
+                group = obj.getGroupOfProperty(candidate.name) or "Base"
+            else:
+                group = None
+            if section is not None and section != lastSection:
+                buttonsLayout.addWidget(QtGui.QLabel("<b>" + section + "</b>"))
+                lastSection = section
+            indent = 0 if section is None else 20
+            if group is not None and group != lastGroup:
+                title = "<i>" + group + "</i>" if section is not None else "<b>" + group + "</b>"
+                addIndented(QtGui.QLabel(title), indent)
+                lastGroup = group
+            text = self.buttonText(candidate)
+            if firstIsSelected and i == 0:  # no object title above it
+                text = candidate.obj.Label + " . " + text
+            button = QtGui.QRadioButton(text)
+            linked = propertyExpression(candidate) is not None
+            error = None
+            if cellName is not None and not linked:
+                error = cellCompatibilityError(candidate, cellValue, cellName)
+            if error:
+                button.setEnabled(False)
+                button.setToolTip(error)
+            elif preselected is None:
+                preselected = button
+                button.setChecked(True)
+            self.buttonGroup.addButton(button, i)
+            if section is None:
+                buttonsLayout.addWidget(button)
+            else:
+                addIndented(button, indent if group is None else indent * 2)
+        buttonsLayout.addStretch()
+
+        if allProperties or body is not None:  # long list : scroll bar
+            scroll = QtGui.QScrollArea()
+            scroll.setWidget(buttonsWidget)
+            scroll.setWidgetResizable(True)
+            scroll.setMinimumHeight(min(450, buttonsWidget.sizeHint().height() + 10))
+            layout.addWidget(scroll)
+        else:
+            layout.addWidget(buttonsWidget)
+
+        buttons = QtGui.QDialogButtonBox(QtGui.QDialogButtonBox.Ok | QtGui.QDialogButtonBox.Cancel)
+        buttons.accepted.connect(self.accept)
+        buttons.rejected.connect(self.reject)
+        buttons.button(QtGui.QDialogButtonBox.Ok).setEnabled(preselected is not None)
+        layout.addWidget(buttons)
+        if preselected is not None:
+            preselected.setFocus()
+
+    @staticmethod
+    def buttonText(candidate):  # 'Longueur (Length) = 10 mm', as displayed by FreeCAD
+        words = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", candidate.path)
+        shown = QtGui.QApplication.translate("App::Property", words)
+        text = shown if shown in (words, candidate.path) else shown + " (" + candidate.path + ")"
+        value = str(getattr(candidate.value, "UserString", candidate.value))
+        if len(value) > 40:
+            value = value[:37] + "..."
+        text += " = " + value
+        expression = propertyExpression(candidate)
+        if expression is not None:
+            text += messages[language]["PropChoiceLinked"].format(expr=expression)
+        return text
+
+    def chosen(self):
+        index = self.buttonGroup.checkedId()
+        return self.candidates[index] if index >= 0 else None
+
+
+def mainCandidatesOf(obj):  # SelectedProperty of the short list of obj that can be proposed
+    return [p for p in (propertyFromPath(obj, path) for path in mainPropertiesOf(obj) or [])
+            if p is not None]
+
+
+# Features of the Body of obj, from obj (the Tip, when clicked in the 3D view) back
+# to the first one. Sketches and datums are left out : only the solid features.
+# Empty list if obj is not a feature of a Body.
+BODY_FEATURES_LEFT_OUT = ("PartDesign::Plane", "PartDesign::Line", "PartDesign::Point",
+                          "PartDesign::CoordinateSystem")
+
+
+def bodyFeaturesFrom(obj):
+    try:
+        body = obj.getParentGeoFeatureGroup()
+    except Exception:  # on purpose : object without this method
+        return []
+    if body is None or body.TypeId != "PartDesign::Body" or obj not in body.Group:
+        return []
+    group = body.Group[:body.Group.index(obj) + 1]
+    return [f for f in reversed(group)
+            if f.TypeId.startswith("PartDesign::") and f.TypeId not in BODY_FEATURES_LEFT_OUT]
+
+
+##########################################
+# No property selected in the property view : propose the properties of obj
+# (its short list of MAIN_PROPERTIES, else all its linkable properties)
+# Parameters :
+# - cellValue, cellName : selected cell (see selectedCellOf), None without spreadsheet
+# - clickedIn3D : obj was clicked in the 3D view. In a Body, the click selects the
+#   visible feature (the Tip), not always the one that made the face : the main
+#   properties of all the features of the Body are proposed, the Tip first.
+# return : the SelectedProperty chosen, or None (cancelled, or nothing to propose)
+##########################################
+def chooseObjectProperty(obj, cellValue, cellName, clickedIn3D=False, selectedInView=None):
+    # selectedInView : property also selected in the property view (object clicked in the
+    #   3D view) : the user is asked, this property first and preselected
+    features = bodyFeaturesFrom(obj) if clickedIn3D else []
+    body = None
+    if len(features) > 1:
+        body = obj.getParentGeoFeatureGroup()
+        candidates = [p for f in features for p in mainCandidatesOf(f)]
+    else:
+        candidates = mainCandidatesOf(obj)
+    allProperties = not candidates
+    if allProperties:
+        body = None
+        candidates = linkableProperties(obj)
+    if selectedInView is not None:
+        candidates = [selectedInView] + [c for c in candidates
+                                         if (c.obj, c.path) != (selectedInView.obj, selectedInView.path)]
+    if not candidates:
+        showWarning(messages[language]["PropNoneLinkable"].format(obj=obj.Label))
+        return None
+    if len(candidates) == 1 and not allProperties:
+        chosen = candidates[0]
+    else:
+        dialog = PropertyChoiceDialog(obj, candidates, allProperties, cellValue, cellName, body,
+                                      firstIsSelected=selectedInView is not None)
+        if dialog.exec() != QtGui.QDialog.Accepted:
+            return None
+        chosen = dialog.chosen()
+    if chosen is not None:
+        print("Property proposed:", chosen.obj.Label + "." + chosen.path)
+    return chosen
 
 
 #################################################################################
@@ -2361,20 +2733,38 @@ def aliasMeansRadius(cellAlias):
 ##########################################
 # Property mode, step 1 : at the start of the macro, before the spreadsheet is needed,
 # so that an existing link can be removed even when no spreadsheet is open.
-# Checks the property selected in the property view, and if it is already linked,
-# offers to replace the link (only if a spreadsheet is open), to remove it, or to cancel.
+# Checks the property selected in the property view (none : the main properties of the
+# object are proposed), and if it is already linked, offers to replace the link
+# (only if a spreadsheet is open), to remove it, or to cancel.
 # Parameters :
 # - obj : object owning the property (Pad, Pocket...)
-# - spreadsheetOpen : a spreadsheet is open (its selected cell can be used)
+# - sheetView : view of the spreadsheet whose cell is used, None if no spreadsheet is open
 # return : the SelectedProperty to link, or None if the macro must stop
 #          (property refused, link removed, or cancelled)
 ##########################################
-def prepare_property_link(obj, spreadsheetOpen):
+def prepare_property_link(obj, sheetView, clickedIn3D=False):
+    # clickedIn3D : obj was clicked in the 3D view (see chooseObjectProperty)
     msg = messages[language]
+    spreadsheetOpen = sheetView is not None
     selected = selectedPropertyInPropertyView(obj)
-    if selected is None:
-        showWarning(msg["PropNoneSelected"].format(obj=obj.Label))
-        return None
+    if selected is not None and clickedIn3D and spreadsheetOpen:
+        # a property, a cell and an object clicked in the 3D view : ask which property.
+        # The property of the property view is proposed first, if it can be linked
+        # (else it is left out : a row with sub-items, or greyed)
+        selectedInView = selected if selected.editable and not selected.hasSubItems else None
+        selected = chooseObjectProperty(obj, *selectedCellOf(sheetView), clickedIn3D=True,
+                                        selectedInView=selectedInView)
+        if selected is None:
+            return None
+        obj = selected.obj
+    elif selected is None:
+        if not spreadsheetOpen:  # no cell to link : don't ask for the property first
+            showWarning(msg["NoActiveSpreadsheet"])
+            return None
+        selected = chooseObjectProperty(obj, *selectedCellOf(sheetView), clickedIn3D=clickedIn3D)
+        if selected is None:
+            return None
+        obj = selected.obj  # in a Body : the feature chosen, maybe not the clicked one
     fullPath = obj.Label + "." + selected.path
     if selected.hasSubItems:
         showWarning(msg["PropHasSubItems"].format(path=fullPath))
@@ -2397,6 +2787,15 @@ def prepare_property_link(obj, spreadsheetOpen):
         print("Link removed:", fullPath)
         return None
     return selected if action == "replace" else None
+
+
+# Text property (String of a ShapeString, Text of a Draft text...) : not an enumeration
+# (whose value is also a text)
+def isTextProperty(selected):
+    if selected.typeId.startswith("App::PropertyEnumeration"):
+        return False
+    return (selected.typeId in ("App::PropertyString", "App::PropertyStringList")
+            or isinstance(selected.value, str))
 
 
 # Expression already set on the selected property, or None
@@ -2477,6 +2876,10 @@ def apply_to_property(selected, cellExpression, cellValue, cellName):
     msg = messages[language]
     obj = selected.obj
     fullPath = obj.Label + "." + selected.path
+    if isTextProperty(selected):
+        # without str(), a number cell (25 mm) gives 'Failed to convert to Quantity' ;
+        # with it : '25.0 mm', '5', or the text of the cell
+        cellExpression = "str(" + cellExpression + ")"
 
     error = cellCompatibilityError(selected, cellValue, cellName)
     if error:
@@ -2701,7 +3104,13 @@ def main():
     # Property mode (an object selected in the tree ; if a sketch is in edit mode,
     # nothing selected in it and a property selected in the property view) :
     # the property selected in the property view is checked first, so that an
-    # existing link can be removed even when no spreadsheet is open
+    # existing link can be removed even when no spreadsheet is open.
+    # No property selected : the main properties of the object are proposed.
+    # A spreadsheet selected in the tree (ex opened by a double click) is never the
+    # object to link (its cell is read in its view) : remove it from the selection
+    for s in Gui.Selection.getSelectionEx():
+        if s.Object.TypeId == "Spreadsheet::Sheet":
+            Gui.Selection.removeSelection(s.DocumentName, s.ObjectName)
     sels = Gui.Selection.getSelectionEx()
     myPadOrPocket = None  # object owner of the property
     selectedProperty = None
@@ -2722,7 +3131,9 @@ def main():
             # selected in the tree. Go on : the macro offers to create the spreadsheet
             myPadOrPocket = None
         else:
-            selectedProperty = prepare_property_link(myPadOrPocket, findSpreadsheetView() is not None)
+            # a face, an edge... selected : the object was clicked in the 3D view
+            clickedIn3D = bool(sels) and sels[0].Object == owner and bool(sels[0].SubElementNames)
+            selectedProperty = prepare_property_link(myPadOrPocket, findSpreadsheetView(), clickedIn3D)
             if selectedProperty is None:  # refused, link removed or cancelled
                 return
 

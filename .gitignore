@@ -14,3 +14,6 @@
 # Python
 __pycache__/
 *.pyc
+
+# script that builds exemples/TestObjects.FCStd (not published)
+exemples/Build_Test_Objects.FCMacro
