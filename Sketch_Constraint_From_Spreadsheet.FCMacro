@@ -65,6 +65,7 @@ except ImportError:  # Qt5 : no QRegularExpressionValidator
 
 from datetime import datetime
 from collections import namedtuple
+import ast
 import configparser
 import html
 import os
@@ -566,14 +567,40 @@ def isSketchActif():
         return False
 
 
-# To know if an freecad expression is valid
+# To know if a formula decoded from an alias is valid
 # --------------------------------------------
+# Numbers, + - * / (unary + and - too) and parentheses only. The formula is
+# parsed, never executed : an alias from a file received from someone else
+# cannot run any code (ex : 'r_f_exit_lp__rp_' gives 'exit()', refused).
+_EXPRESSION_NODES = (ast.Expression, ast.BinOp, ast.UnaryOp, ast.Constant,
+                     ast.Add, ast.Sub, ast.Mult, ast.Div, ast.UAdd, ast.USub)
+
+
 def validate_expression(expression):
     try:
-        result = eval(expression)
-        return True  # The expression is valid
-    except Exception as e:
+        tree = ast.parse(expression, mode="eval")
+    except (SyntaxError, ValueError):
         return False  # The expression is invalid
+    for node in ast.walk(tree):
+        if not isinstance(node, _EXPRESSION_NODES):
+            return False  # name, call, attribute, ** ...
+        if isinstance(node, ast.Constant) and (
+                isinstance(node.value, bool) or not isinstance(node.value, (int, float))):
+            return False  # string, True, None...
+    return True  # The expression is valid
+
+
+# Cases for validate_expression, never run by the macro. A macro runs in its own
+# namespace : from the Python console, exec this part of the file (from
+# _EXPRESSION_NODES to the next line of = signs) in a dict with 'ast', then call it.
+def _testValidateExpression():
+    good = ["(1.2345)*2+1", "((1.2345)+1)/2", "-(1.2345)", "2*(1.2345)", "+(1.2345)-0.5"]
+    bad = ["exit()", "__import__('os')", "(1.2345).real", "(1.2345)**2", "(1.2345)%2",
+           "(1.2345)+", "((1.2345)", "x*2", "'a'", "True", "", "1;2"]
+    errors = [e for e in good if not validate_expression(e)] \
+        + [e for e in bad if validate_expression(e)]
+    print("validate_expression :", "OK" if not errors else "ERRORS %s" % errors)
+    return not errors
 
 
 # ===============================================================================
