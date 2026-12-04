@@ -43,7 +43,7 @@ __Name__ = "Sketch Constraint From Spreadsheet"
 __Comment__ = "Macro Sketch Constraint From Spreadsheet: Quickly link a sketch constraint (distance, angle, radius...) or an object property to a spreadsheet cell, using its alias or address. The macro can also create aliases automatically, with a formula if needed."  # noqa: E501
 __Author__ = "2cv001"
 __Title__ = "Macro Sketch Constraint From Spreadsheet"
-__Date__ = "2026/12/01 13:01"  # YYYY/MM/DD
+__Date__ = "2026/12/04 18:36"  # YYYY/MM/DD
 __Version__ = __Date__
 # __Icon__ = "https://raw.githubusercontent.com/2cv001/Sketch_Constraint_From_Spreadsheet.FCMacro/main/Sketch_Constraint_From_Spreadsheet.png"
 __Icon__ = "https://wiki.freecad.org/images/6/60/Sketch_Constraint_From_Spreadsheet.png"
@@ -2640,14 +2640,14 @@ def measuredValue(mySketch, myConstraint, p1, p2, angleValue=None):
     if myConstraint == "EdgeDistance":
         geo2 = featureGeometry(mySketch, p2)
         if isCircle(p1) and isCircle(p2):  # gap between the 2 circles
-            d = (geo2.Center - geo1.Center).Length
+            d = (geo2.Location - geo1.Location).Length
             r1, r2 = geo1.Radius, geo2.Radius
             if d >= r1 + r2:  # one beside the other
                 return d - r1 - r2
             return abs(r1 - r2) - d  # one inside the other (see edgesCross)
         if isLine(p2) or p2.typeName in AXIS_GEO:  # circle, then line or axis
-            return abs(distancePointToLine(geo1.Center, geo2) - geo1.Radius)
-        return abs((point(p1) - geo2.Center).Length - geo2.Radius)  # point, then circle
+            return abs(distancePointToLine(geo1.Location, geo2) - geo1.Radius)
+        return abs((point(p1) - geo2.Location).Length - geo2.Radius)  # point, then circle
     raise ValueError("Unknown constraint " + str(myConstraint))
 
 
@@ -2660,9 +2660,9 @@ def edgesCross(mySketch, p1, p2):
     geo1, geo2 = featureGeometry(mySketch, p1), featureGeometry(mySketch, p2)
     tolerance = 1e-7
     if isCircle(p2):
-        d = (geo2.Center - geo1.Center).Length
+        d = (geo2.Location - geo1.Location).Length
         return abs(geo1.Radius - geo2.Radius) + tolerance < d < geo1.Radius + geo2.Radius - tolerance
-    return distancePointToLine(geo1.Center, geo2) < geo1.Radius - tolerance
+    return distancePointToLine(geo1.Location, geo2) < geo1.Radius - tolerance
 
 
 # Number written in a cell : 12.5 (not 12.500000), 6 decimals at most
