@@ -43,7 +43,7 @@ __Name__ = "Sketch Constraint From Spreadsheet"
 __Comment__ = "Macro Sketch Constraint From Spreadsheet: Quickly link a sketch constraint (distance, angle, radius...) or an object property to a spreadsheet cell, using its alias or address. The macro can also create aliases automatically, with a formula if needed."  # noqa: E501
 __Author__ = "2cv001"
 __Title__ = "Macro Sketch Constraint From Spreadsheet"
-__Date__ = "2026/12/04 18:36"  # YYYY/MM/DD
+__Date__ = "2026/12/11 10:10"  # YYYY/MM/DD
 __Version__ = __Date__
 # __Icon__ = "https://raw.githubusercontent.com/2cv001/Sketch_Constraint_From_Spreadsheet.FCMacro/main/Sketch_Constraint_From_Spreadsheet.png"
 __Icon__ = "https://wiki.freecad.org/images/6/60/Sketch_Constraint_From_Spreadsheet.png"
@@ -1491,6 +1491,16 @@ def openSpreadsheetAndSketch(sheet, sketch):
         return
     App.ActiveDocument.recompute()  # a new sketch must be attached before its edition
     Gui.ActiveDocument.getObject(sheet.Name).doubleClicked()
+    # Leaving the sketch edit mode goes back to the workbench active before it :
+    # for a sketch in a body, make it the PartDesign workbench (and not Sketcher,
+    # or the Start workbench of a new project)
+    if sketch.getParentGeoFeatureGroup() is not None \
+            and sketch.getParentGeoFeatureGroup().TypeId == "PartDesign::Body":
+        try:
+            if Gui.activeWorkbench().name() != "PartDesignWorkbench":
+                Gui.activateWorkbench("PartDesignWorkbench")
+        except Exception:  # on purpose : PartDesign may be missing, keep the workbench
+            pass
     if Gui.ActiveDocument.getInEdit() is None:
         Gui.ActiveDocument.setEdit(sketch.Name)
     # The Start page, if open (it depends on the preferences), would take a third
