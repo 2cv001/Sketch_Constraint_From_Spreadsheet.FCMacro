@@ -55,13 +55,8 @@ from PySide import QtGui
 from PySide import QtCore
 from PySide.QtGui import QIcon
 from PySide.QtGui import QGuiApplication
-
-try:
-    from PySide.QtCore import QRegularExpression as fcRegExp
-    from PySide.QtGui import QRegularExpressionValidator as fcRegExpValidator
-except ImportError:  # Qt5 : no QRegularExpressionValidator
-    from PySide.QtCore import QRegExp as fcRegExp
-    from PySide.QtGui import QRegExpValidator as fcRegExpValidator
+from PySide.QtCore import QRegularExpression
+from PySide.QtGui import QRegularExpressionValidator
 
 from datetime import datetime
 from collections import namedtuple
@@ -1227,8 +1222,8 @@ class Dialog(QtGui.QDialog):
         self.textboxAlias.setMaximumWidth(50)  # Set the maximum width of the text box
         self.textboxAlias.setMaxLength(4)  # Limit the text box to 4 characters
         self.textboxAlias.setToolTip(ToolTip)
-        regex = fcRegExp("^[a-zA-Z]+[0-9]+$")
-        validator = fcRegExpValidator(regex, self)
+        regex = QRegularExpression("^[a-zA-Z]+[0-9]+$")
+        validator = QRegularExpressionValidator(regex, self)
         self.textboxAlias.setValidator(validator)
         self.textboxAlias.textChanged.connect(self.onTextChanged)
 
@@ -2116,8 +2111,8 @@ class getConstraintType(QtGui.QDialog):
 
         self.checkboxAlias.setToolTip(ToolTip)
         # Only letter in textboxAlias
-        regex = fcRegExp("^[a-zA-Z]+[0-9]+$")
-        validator = fcRegExpValidator(regex, self)
+        regex = QRegularExpression("^[a-zA-Z]+[0-9]+$")
+        validator = QRegularExpressionValidator(regex, self)
         self.textboxAlias.setValidator(validator)
         self.textboxAlias.textChanged.connect(self.onTextChanged)
 
