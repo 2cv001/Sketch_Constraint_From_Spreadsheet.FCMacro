@@ -43,7 +43,7 @@ __Name__ = "Sketch Constraint From Spreadsheet"
 __Comment__ = "Macro Sketch Constraint From Spreadsheet: Quickly link a sketch constraint (distance, angle, radius...) or an object property to a spreadsheet cell, using its alias or address. The macro can also create aliases automatically, with a formula if needed."  # noqa: E501
 __Author__ = "2cv001"
 __Title__ = "Macro Sketch Constraint From Spreadsheet"
-__Date__ = "2026/12/11 10:10"  # YYYY/MM/DD
+__Date__ = "2026/12/26 11:05"  # YYYY/MM/DD
 __Version__ = __Date__
 # __Icon__ = "https://raw.githubusercontent.com/2cv001/Sketch_Constraint_From_Spreadsheet.FCMacro/main/Sketch_Constraint_From_Spreadsheet.png"
 __Icon__ = "https://wiki.freecad.org/images/6/60/Sketch_Constraint_From_Spreadsheet.png"
@@ -501,8 +501,13 @@ messages = {
 # sections : SettingNames, SettingsAlias, SettingsOpen, Conflict_detection
 # ===============================================================================
 def _iniRead():
-    config = configparser.ConfigParser()
-    config.read(INI_FILE)  # no error if the file does not exist yet
+    # interpolation=None : a '%' in a name is an ordinary character
+    config = configparser.ConfigParser(interpolation=None)
+    try:
+        config.read(INI_FILE, encoding="utf-8")  # no error if the file does not exist yet
+    except UnicodeDecodeError:  # file written by an older version, in the system encoding
+        config = configparser.ConfigParser(interpolation=None)
+        config.read(INI_FILE, encoding=locale.getpreferredencoding(False))
     return config
 
 
@@ -525,7 +530,7 @@ def iniSet(values):
             config.add_section(section)
         for key, value in items.items():
             config.set(section, key, str(value))
-    with open(INI_FILE, "w") as configfile:
+    with open(INI_FILE, "w", encoding="utf-8") as configfile:
         config.write(configfile)
 
 
@@ -1558,6 +1563,12 @@ def addTheObjects():
         else:
             paramSketch = "on"
 
+    # FreeCAD replaces the spaces and special characters of the name by '_' ('50%' : '_50_'),
+    # in the label too : the label is set again to the name given by the user
+    def setLabel(obj, name):
+        if name.strip():
+            obj.Label = name
+
     # The creation of the objects themselves. Return the object
     def createObjects(user_input):
         objCreate = False
@@ -1572,6 +1583,7 @@ def addTheObjects():
             firstSpreadsheet = App.activeDocument().addObject(
                 "Spreadsheet::Sheet", user_input["textboxSpreadsheetName"]
             )
+            setLabel(firstSpreadsheet, user_input["textboxSpreadsheetName"])
             # si la checkbox est cochée alors on ajoute les textes titres dans les cellules
 
             firstSpreadsheet.mergeCells("A1:B1")
@@ -1598,6 +1610,7 @@ def addTheObjects():
             firstTextdocument = App.activeDocument().addObject(
                 "App::TextDocument", user_input["textboxTextdocumentName"]
             )
+            setLabel(firstTextdocument, user_input["textboxTextdocumentName"])
             # Gui.ActiveDocument.getObject(firstTextdocument.Name).doubleClicked()
             objCreate = True
 
@@ -1605,6 +1618,7 @@ def addTheObjects():
             firstBody = App.activeDocument().addObject(
                 "PartDesign::Body", user_input["textboxBodyName"]
             )
+            setLabel(firstBody, user_input["textboxBodyName"])
             objCreate = True
         else:
             firstBody = firstObject("PartDesign::Body")
@@ -1622,6 +1636,7 @@ def addTheObjects():
             firstSketch = firstBody.newObject(
                 "Sketcher::SketchObject", user_input["textboxSketchName"]
             )
+            setLabel(firstSketch, user_input["textboxSketchName"])
             if hasattr(firstSketch, "AttachmentSupport"):
                 firstSketch.AttachmentSupport = (
                     App.ActiveDocument.getObject(sketchSupport),
@@ -2725,18 +2740,22 @@ def getGuiObjsSelect(type=""):
 ##########################################
 # Build the expression linking a constraint or a property to a cell
 # Parameters :
-# - spreadsheetLabel : label of the spreadsheet (ex 'datas')
+# - spreadsheet : the spreadsheet (its label is used, ex 'datas')
 # - cellCode : address of the cell (ex 'C2')
 # - cellAlias : alias of the cell, or None
 # - divideBy2 : True for the option "diameter in spreadsheet gives a radius in sketch"
 # return : cellExpression : ex '<<datas>>.C2', '<<datas>>.longueur', '<<datas>>.L_f__mul_2*2',
 #          '2*<<datas>>.L_f_2_mul__x_' (alias made from the text 'L = 2*x')
 ##########################################
-def build_expression(spreadsheetLabel, cellCode, cellAlias, divideBy2):
-    if cellAlias is None:
-        cellExpression = "<<" + spreadsheetLabel + ">>." + cellCode
+def build_expression(spreadsheet, cellCode, cellAlias, divideBy2):
+    if ">" in spreadsheet.Label:  # FreeCAD can't read a '>' in <<label>> : internal name
+        sheetRef = spreadsheet.Name
     else:
-        cellExpression = "<<" + spreadsheetLabel + ">>." + cellAlias
+        sheetRef = "<<" + spreadsheet.Label.replace("\\", "\\\\") + ">>"
+    if cellAlias is None:
+        cellExpression = sheetRef + "." + cellCode
+    else:
+        cellExpression = sheetRef + "." + cellAlias
         if formulaSeparator in cellAlias:
             # formula after the separator, with key words of dicoFormula
             # ex : alias 'radius_f__mul_2_plu_1' gives '<<datas>>.radius_f__mul_2_plu_1*2+1'
@@ -3379,7 +3398,7 @@ def main():
                 and not isAngle
                 and form.getRadiusOrDiameter() == "Radius"
         )
-        cellExpression = build_expression(mySpreadSheetLabel, cellCode, cellAlias, divideBy2)
+        cellExpression = build_expression(mySpreadsheet, cellCode, cellAlias, divideBy2)
 
         if myPadOrPocket is not None:
             try:
